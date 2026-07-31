@@ -1,0 +1,41 @@
+import 'package:flutter/material.dart';
+
+import 'package:carely/features/auth/login/login_screen.dart';
+import 'package:carely/features/auth/onboarding/onboarding_screen.dart';
+import 'package:carely/features/chat/chat_screen.dart';
+import 'package:carely/features/home/home_screen.dart';
+
+class AppRouter {
+  static Route<dynamic> generateRoute(RouteSettings settings) {
+    switch (settings.name) {
+      case '/':
+        return MaterialPageRoute(
+          builder: (_) => const OnboardingScreen(),
+        );
+
+      case '/login':
+        return MaterialPageRoute(
+          builder: (_) => const LoginScreen(),
+        );
+
+      case '/home':
+        return MaterialPageRoute(
+          builder: (_) => const HomeScreen(),
+        );
+
+      case '/chat':
+        return MaterialPageRoute(
+          builder: (_) => const ChatScreen(),
+        );
+
+      default:
+        return MaterialPageRoute(
+          builder: (_) => const Scaffold(
+            body: Center(
+              child: Text("Page Not Found"),
+            ),
+          ),
+        );
+    }
+  }
+}
