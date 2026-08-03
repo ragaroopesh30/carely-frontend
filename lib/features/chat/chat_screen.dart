@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/theme.dart';
+import '../../core/widgets/app_backdrop.dart';
 import 'chat_provider.dart';
+import 'chat_state.dart';
+import 'widgets/chat_input.dart';
+import 'widgets/message_bubble.dart';
 
 class ChatScreen extends ConsumerStatefulWidget {
   const ChatScreen({super.key});
@@ -12,99 +17,337 @@ class ChatScreen extends ConsumerStatefulWidget {
 
 class _ChatScreenState extends ConsumerState<ChatScreen> {
   final TextEditingController _controller = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
 
   @override
   void dispose() {
     _controller.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
-  void _send() {
-    final text = _controller.text.trim();
-
-    if (text.isEmpty) return;
-
+  void _send(String text) {
+    if (text.trim().isEmpty) return;
     ref.read(chatControllerProvider.notifier).sendMessage(text);
-
     _controller.clear();
+  }
+
+  /// Scroll after the new content has been laid out. The old code guessed with
+  /// a 120ms delay and only ran on send, so Carely's replies arrived off-screen.
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_scrollController.hasClients) return;
+      _scrollController.animateTo(
+        _scrollController.position.maxScrollExtent,
+        duration: AppLayout.medium,
+        curve: Curves.easeOut,
+      );
+    });
   }
 
   @override
   Widget build(BuildContext context) {
+    // Scroll whenever the transcript grows or the typing indicator toggles.
+    ref.listen<ChatState>(chatControllerProvider, (previous, next) {
+      final grew = (previous?.messages.length ?? 0) != next.messages.length;
+      final loadingChanged = previous?.isLoading != next.isLoading;
+      if (grew || loadingChanged) _scrollToBottom();
+    });
+
     final state = ref.watch(chatControllerProvider);
+    final isNewConversation = state.messages.isEmpty;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text("Carely"),
-      ),
-      body: Column(
-        children: [
-
-          Expanded(
-            child: ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: state.messages.length,
-              itemBuilder: (context, index) {
-
-                final message = state.messages[index];
-
-                return Align(
-                  alignment: message.isUser
-                      ? Alignment.centerRight
-                      : Alignment.centerLeft,
-                  child: Container(
-                    margin: const EdgeInsets.symmetric(vertical: 6),
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: message.isUser
-                          ? Colors.blue
-                          : Colors.grey.shade300,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Text(
-                      message.text,
-                      style: TextStyle(
-                        color: message.isUser
-                            ? Colors.white
-                            : Colors.black,
-                      ),
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-
-          if (state.isLoading)
-            const Padding(
-              padding: EdgeInsets.only(bottom: 8),
-              child: CircularProgressIndicator(),
-            ),
-
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: Row(
+      body: AppBackdrop(
+        child: SafeArea(
+          bottom: false,
+          child: PageWidth(
+            maxWidth: 720,
+            child: Column(
               children: [
-
+                const _ChatHeader(),
+                const Divider(),
                 Expanded(
-                  child: TextField(
-                    controller: _controller,
-                    decoration: const InputDecoration(
-                      hintText: "Type a message...",
+                  child: ListView(
+                    controller: _scrollController,
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.xl,
+                      AppSpacing.xxl,
+                      AppSpacing.xl,
+                      AppSpacing.md,
                     ),
-                    onSubmitted: (_) => _send(),
+                    children: [
+                      if (isNewConversation) ...[
+                        const _OpeningMoment(),
+                        const SizedBox(height: AppSpacing.xxl),
+                        const _CarelyNote(),
+                        const SizedBox(height: AppSpacing.md),
+                        Wrap(
+                          spacing: AppSpacing.sm,
+                          runSpacing: AppSpacing.sm,
+                          children: [
+                            _PromptChip(
+                              label: 'I feel a little off',
+                              onTap: () => _send('I feel a little off today.'),
+                            ),
+                            _PromptChip(
+                              label: 'Something happened',
+                              onTap: () => _send(
+                                'Something happened and I need to talk.',
+                              ),
+                            ),
+                            _PromptChip(
+                              label: 'Help me reset',
+                              onTap: () => _send('Help me reset for tomorrow.'),
+                            ),
+                          ],
+                        ),
+                      ],
+                      for (final message in state.messages)
+                        MessageBubble(
+                          text: message.text,
+                          isUser: message.isUser,
+                          timestamp: message.timestamp,
+                        ),
+                      if (state.isLoading) const _ListeningMoment(),
+                      if (state.hasFailure)
+                        _FailureNotice(
+                          failure: state.failure!,
+                          onRetry: () => ref
+                              .read(chatControllerProvider.notifier)
+                              .retry(),
+                          onSignIn: () =>
+                              Navigator.pushNamed(context, '/login'),
+                        ),
+                    ],
                   ),
                 ),
-
-                IconButton(
-                  onPressed: _send,
-                  icon: const Icon(Icons.send),
-                )
-
+                ChatInput(
+                  controller: _controller,
+                  onSend: _send,
+                  isSending: state.isLoading,
+                ),
               ],
             ),
-          )
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ChatHeader extends StatelessWidget {
+  const _ChatHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.xs,
+        AppSpacing.sm,
+        AppSpacing.xl,
+        AppSpacing.md,
+      ),
+      child: Row(
+        children: [
+          IconButton(
+            onPressed: () => Navigator.maybePop(context),
+            tooltip: 'Back',
+            icon: const Icon(Icons.arrow_back_rounded),
+            color: context.colors.onSurface,
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Carely', style: context.texts.titleLarge),
+                Text('with you tonight', style: context.texts.bodySmall),
+              ],
+            ),
+          ),
         ],
+      ),
+    );
+  }
+}
+
+class _OpeningMoment extends StatelessWidget {
+  const _OpeningMoment();
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('This is your space.', style: context.texts.headlineLarge),
+        const SizedBox(height: AppSpacing.sm),
+        Text(
+          'No agenda. No need to make it sound okay.',
+          style: context.texts.bodyLarge?.copyWith(
+            color: context.isDark
+                ? const Color(0xFF9DB0A3)
+                : AppColors.inkMuted,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _CarelyNote extends StatelessWidget {
+  const _CarelyNote();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md + 6),
+      decoration: BoxDecoration(
+        color: context.isDark
+            ? AppColors.darkSurfaceMuted
+            : AppColors.surfaceMuted,
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Carely remembered',
+            style: context.texts.bodySmall?.copyWith(
+              color: AppColors.primary,
+              fontWeight: FontWeight.w700,
+              fontSize: 12,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text(
+            'You have been trying to take better care of your mornings. '
+            'How has this week felt so far?',
+            style: context.texts.bodyLarge,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ListeningMoment extends StatelessWidget {
+  const _ListeningMoment();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const SizedBox(
+            width: 15,
+            height: 15,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Text('Carely is with you...', style: context.texts.bodySmall),
+        ],
+      ),
+    );
+  }
+}
+
+/// Shown when a send fails, instead of a fake reply from Carely.
+class _FailureNotice extends StatelessWidget {
+  const _FailureNotice({
+    required this.failure,
+    required this.onRetry,
+    required this.onSignIn,
+  });
+
+  final ChatFailure failure;
+  final VoidCallback onRetry;
+  final VoidCallback onSignIn;
+
+  @override
+  Widget build(BuildContext context) {
+    final unauthorized = failure == ChatFailure.unauthorized;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: AppSpacing.lg),
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: AppColors.danger.withValues(alpha: .08),
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: AppColors.danger.withValues(alpha: .25)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            unauthorized
+                ? 'Your session has ended. Sign in again and we can pick up '
+                      'right where we left off.'
+                : 'That message did not reach Carely. Your words are still '
+                      'here — we can try again.',
+            style: context.texts.bodyMedium?.copyWith(
+              color: context.colors.onSurface,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: unauthorized
+                ? TextButton.icon(
+                    onPressed: onSignIn,
+                    icon: const Icon(Icons.login_rounded, size: 18),
+                    label: const Text('Sign in'),
+                  )
+                : TextButton.icon(
+                    onPressed: onRetry,
+                    icon: const Icon(Icons.refresh_rounded, size: 18),
+                    label: const Text('Try again'),
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PromptChip extends StatefulWidget {
+  const _PromptChip({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  State<_PromptChip> createState() => _PromptChipState();
+}
+
+class _PromptChipState extends State<_PromptChip> {
+  bool _hovering = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      onEnter: (_) => setState(() => _hovering = true),
+      onExit: (_) => setState(() => _hovering = false),
+      child: AnimatedScale(
+        duration: AppLayout.fast,
+        curve: Curves.easeOut,
+        scale: _hovering ? 1.04 : 1,
+        child: ActionChip(
+          onPressed: widget.onTap,
+          label: Text(widget.label),
+          labelStyle: context.texts.bodyMedium?.copyWith(
+            color: _hovering ? Colors.white : context.colors.onSurface,
+            fontWeight: FontWeight.w600,
+          ),
+          backgroundColor: _hovering
+              ? AppColors.primary
+              : Colors.transparent,
+          side: BorderSide(
+            color: _hovering ? AppColors.primary : context.colors.outline,
+          ),
+        ),
       ),
     );
   }

@@ -1,157 +1,120 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/theme.dart';
+import '../../../core/widgets/app_backdrop.dart';
 import 'login_provider.dart';
+import 'widgets/login_form.dart';
 
-class LoginScreen extends ConsumerStatefulWidget {
+class LoginScreen extends ConsumerWidget {
   const LoginScreen({super.key});
 
-  @override
-  ConsumerState<LoginScreen> createState() => _LoginScreenState();
-}
+  Future<void> _login(
+    BuildContext context,
+    WidgetRef ref, {
+    required String email,
+    required String password,
+  }) async {
+    final response = await ref
+        .read(loginControllerProvider.notifier)
+        .login(email: email, password: password);
 
-class _LoginScreenState extends ConsumerState<LoginScreen> {
-  final emailController = TextEditingController();
-  final passwordController = TextEditingController();
+    if (!context.mounted) return;
 
-  bool obscurePassword = true;
-
-  @override
-  void dispose() {
-    emailController.dispose();
-    passwordController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _login() async {
-    final response = await ref.read(loginControllerProvider.notifier).login(
-          email: emailController.text.trim(),
-          password: passwordController.text,
-        );
-
-    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
 
     if (response != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text("Welcome ${response.user.displayName}"),
-        ),
+      messenger.showSnackBar(
+        SnackBar(content: Text('Welcome back, ${response.user.displayName}.')),
       );
-
-      debugPrint("Access Token: ${response.accessToken}");
-      debugPrint("Refresh Token: ${response.refreshToken}");
-
-      Navigator.pushReplacementNamed(
-        context,
-        '/home',
-      );
-    } else {
-      final error = ref.read(loginControllerProvider).error;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(error ?? "Login Failed"),
-        ),
-      );
+      Navigator.pushNamedAndRemoveUntil(context, '/home', (route) => false);
+      return;
     }
+
+    final error = ref.read(loginControllerProvider).error;
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(_friendlyError(error)),
+        backgroundColor: AppColors.danger,
+      ),
+    );
+  }
+
+  /// Raw `DioException.toString()` is not something to show a person who is
+  /// already having a hard day.
+  String _friendlyError(String? error) {
+    final raw = error?.toLowerCase() ?? '';
+    if (raw.contains('401') || raw.contains('unauthorized')) {
+      return 'That email and password did not match. Want to try again?';
+    }
+    if (raw.contains('timeout') || raw.contains('socket')) {
+      return 'We could not reach Carely. Check your connection and try again.';
+    }
+    return 'Something went wrong signing you in. Please try again.';
   }
 
   @override
-  Widget build(BuildContext context) {
-    final loginState = ref.watch(loginControllerProvider);
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isLoading = ref.watch(
+      loginControllerProvider.select((state) => state.isLoading),
+    );
 
     return Scaffold(
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 450),
-              child: SingleChildScrollView(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+      body: AppBackdrop(
+        animated: false,
+        child: SafeArea(
+          child: PageWidth(
+            maxWidth: 460,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.xxl,
+                AppSpacing.sm,
+                AppSpacing.xxl,
+                AppSpacing.xxl,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (Navigator.canPop(context))
                     IconButton(
-                      onPressed: () => Navigator.pop(context),
-                      icon: const Icon(Icons.arrow_back),
+                      onPressed: isLoading ? null : () => Navigator.pop(context),
+                      tooltip: 'Back',
+                      icon: const Icon(Icons.arrow_back_rounded),
+                      color: context.colors.onSurface,
                     ),
-
-                    const SizedBox(height: 20),
-
-                    const Text(
-                      "Welcome Back 👋",
-                      style: TextStyle(
-                        fontSize: 34,
-                        fontWeight: FontWeight.bold,
+                  const SizedBox(height: AppSpacing.xxxl),
+                  Text('Welcome back', style: context.texts.headlineLarge),
+                  const SizedBox(height: AppSpacing.md),
+                  Text(
+                    'Pick up wherever you left off. Carely still remembers.',
+                    style: context.texts.bodyLarge?.copyWith(
+                      color: context.isDark
+                          ? const Color(0xFF9DB0A3)
+                          : AppColors.inkMuted,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.xxxl),
+                  // AutofillGroup lets password managers fill both fields.
+                  AutofillGroup(
+                    child: LoginForm(
+                      isLoading: isLoading,
+                      onSubmit: ({required email, required password}) => _login(
+                        context,
+                        ref,
+                        email: email,
+                        password: password,
                       ),
                     ),
-
-                    const SizedBox(height: 10),
-
-                    const Text(
-                      "Sign in to continue your journey with Carely.",
-                      style: TextStyle(
-                        color: Colors.grey,
-                      ),
+                  ),
+                  const SizedBox(height: AppSpacing.xl),
+                  Center(
+                    child: Text(
+                      'Your conversations stay yours.',
+                      style: context.texts.bodySmall,
                     ),
-
-                    const SizedBox(height: 40),
-
-                    TextField(
-                      controller: emailController,
-                      keyboardType: TextInputType.emailAddress,
-                      decoration: const InputDecoration(
-                        labelText: "Email",
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-
-                    const SizedBox(height: 20),
-
-                    TextField(
-                      controller: passwordController,
-                      obscureText: obscurePassword,
-                      decoration: InputDecoration(
-                        labelText: "Password",
-                        border: const OutlineInputBorder(),
-                        suffixIcon: IconButton(
-                          onPressed: () {
-                            setState(() {
-                              obscurePassword = !obscurePassword;
-                            });
-                          },
-                          icon: Icon(
-                            obscurePassword
-                                ? Icons.visibility_off
-                                : Icons.visibility,
-                          ),
-                        ),
-                      ),
-                    ),
-
-                    const SizedBox(height: 30),
-
-                    SizedBox(
-                      width: double.infinity,
-                      height: 55,
-                      child: ElevatedButton(
-                        onPressed: loginState.isLoading ? null : _login,
-                        child: loginState.isLoading
-                            ? const SizedBox(
-                                width: 22,
-                                height: 22,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : const Text(
-                                "Sign In",
-                                style: TextStyle(fontSize: 16),
-                              ),
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
           ),

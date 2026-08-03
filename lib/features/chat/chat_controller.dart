@@ -1,3 +1,5 @@
+import 'package:dio/dio.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'chat_state.dart';
@@ -10,11 +12,11 @@ class ChatController extends StateNotifier<ChatState> {
   ChatController(this._repository) : super(const ChatState());
 
   Future<void> sendMessage(String text) async {
-    if (text.trim().isEmpty) return;
+    final trimmed = text.trim();
+    if (trimmed.isEmpty || state.isLoading) return;
 
-    // Add user message
     final userMessage = Message(
-      text: text,
+      text: trimmed,
       isUser: true,
       timestamp: DateTime.now(),
     );
@@ -22,32 +24,49 @@ class ChatController extends StateNotifier<ChatState> {
     state = state.copyWith(
       messages: [...state.messages, userMessage],
       isLoading: true,
+      clearFailure: true,
     );
 
+    await _deliver(trimmed);
+  }
+
+  /// Resend the message that failed last, without duplicating it in the list.
+  Future<void> retry() async {
+    final pending = state.pendingText;
+    if (pending == null || state.isLoading) return;
+
+    state = state.copyWith(isLoading: true, clearFailure: true);
+    await _deliver(pending);
+  }
+
+  Future<void> _deliver(String text) async {
     try {
       final response = await _repository.sendMessage(text);
 
-      // Add AI reply
-      final aiMessage = Message(
-        text: response.reply,
-        isUser: false,
-        timestamp: DateTime.now(),
-      );
-
+      if (!mounted) return;
       state = state.copyWith(
-        messages: [...state.messages, aiMessage],
+        messages: [
+          ...state.messages,
+          Message(text: response.reply, isUser: false, timestamp: DateTime.now()),
+        ],
         isLoading: false,
+        clearFailure: true,
       );
-    } catch (e) {
-      final errorMessage = Message(
-        text: "Something went wrong. Please try again.",
-        isUser: false,
-        timestamp: DateTime.now(),
-      );
-
+    } on DioException catch (e) {
+      if (!mounted) return;
       state = state.copyWith(
-        messages: [...state.messages, errorMessage],
         isLoading: false,
+        failure: e.response?.statusCode == 401
+            ? ChatFailure.unauthorized
+            : ChatFailure.network,
+        pendingText: text,
+      );
+    } catch (_) {
+      if (!mounted) return;
+      state = state.copyWith(
+        isLoading: false,
+        failure: ChatFailure.network,
+        pendingText: text,
       );
     }
   }

@@ -1,6 +1,4 @@
 class ApiConstants {
-  static const String baseUrl = String.fromEnvironment(
-    'API_BASE_URL',
-    defaultValue: 'http://localhost:8000',
-  );
+  static const String baseUrl =
+      "https://carely-backend-n7fl.onrender.com";
 }
