@@ -112,6 +112,7 @@ class HomeScreen extends ConsumerWidget {
     // not something to greet someone with on the way in.
     final goals = ref.watch(goalProgressProvider).asData?.value ?? const [];
     final specialDates = ref.watch(specialDatesProvider).asData?.value ?? const [];
+    final fondMemories = ref.watch(fondMemoriesProvider).asData?.value ?? const [];
     final goalsWithSteps = goals.where((goal) => goal.hasSteps).toList();
 
     return Scaffold(
@@ -223,6 +224,22 @@ class HomeScreen extends ConsumerWidget {
                       detail: specialDates[i].content,
                     ),
                     if (i != specialDates.length - 1)
+                      const SizedBox(height: AppSpacing.sm),
+                  ],
+                ],
+
+                // 4. Fond memories — sentimental moments, not facts.
+                if (fondMemories.isNotEmpty) ...[
+                  const SizedBox(height: AppSpacing.xxl),
+                  Text('Memories', style: texts.titleLarge),
+                  const SizedBox(height: AppSpacing.md),
+                  for (var i = 0; i < fondMemories.length; i++) ...[
+                    _HighlightCard(
+                      icon: Icons.auto_awesome_rounded,
+                      title: 'A memory you shared',
+                      detail: fondMemories[i].content,
+                    ),
+                    if (i != fondMemories.length - 1)
                       const SizedBox(height: AppSpacing.sm),
                   ],
                 ],

@@ -21,3 +21,9 @@ final specialDatesProvider = FutureProvider.autoDispose<List<MemoryItem>>((
 ) {
   return ref.read(memoryRepositoryProvider).listSpecialDates();
 });
+
+final fondMemoriesProvider = FutureProvider.autoDispose<List<MemoryItem>>((
+  ref,
+) {
+  return ref.read(memoryRepositoryProvider).listFondMemories(limit: 3);
+});
