@@ -5,6 +5,7 @@ import '../../app/theme.dart';
 import '../../core/widgets/app_backdrop.dart';
 import 'chat_provider.dart';
 import 'chat_state.dart';
+import 'models/companion_interaction.dart';
 import 'widgets/chat_input.dart';
 import 'widgets/message_bubble.dart';
 
@@ -103,12 +104,26 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                           ],
                         ),
                       ],
-                      for (final message in state.messages)
-                        MessageBubble(
-                          text: message.text,
-                          isUser: message.isUser,
-                          timestamp: message.timestamp,
+                      for (var i = 0; i < state.messages.length; i++) ...[
+                        Builder(
+                          builder: (_) {
+                            final message = state.messages[i];
+                            return MessageBubble(
+                              text: message.text,
+                              isUser: message.isUser,
+                              timestamp: message.timestamp,
+                            );
+                          },
                         ),
+                        // Only the latest reply's cues are still relevant —
+                        // older ones would just be clutter by now.
+                        if (i == state.lastAssistantMessageIndex &&
+                            state.messages[i].interaction != null)
+                          _InteractionCues(
+                            interaction: state.messages[i].interaction!,
+                            onChoose: (prompt) => _send(prompt),
+                          ),
+                      ],
                       if (state.isLoading) const _ListeningMoment(),
                       if (state.hasFailure)
                         _FailureNotice(
@@ -154,7 +169,7 @@ class _ChatHeader extends StatelessWidget {
             onPressed: () => Navigator.maybePop(context),
             tooltip: 'Back',
             icon: const Icon(Icons.arrow_back_rounded),
-            color: context.colors.onSurface,
+            color: context.palette.heading,
           ),
           Expanded(
             child: Column(
@@ -183,11 +198,7 @@ class _OpeningMoment extends StatelessWidget {
         const SizedBox(height: AppSpacing.sm),
         Text(
           'No agenda. No need to make it sound okay.',
-          style: context.texts.bodyLarge?.copyWith(
-            color: context.isDark
-                ? const Color(0xFF9DB0A3)
-                : AppColors.inkMuted,
-          ),
+          style: context.texts.bodyLarge,
         ),
       ],
     );
@@ -199,13 +210,14 @@ class _CarelyNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
+
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md + 6),
       decoration: BoxDecoration(
-        color: context.isDark
-            ? AppColors.darkSurfaceMuted
-            : AppColors.surfaceMuted,
+        color: palette.surfaceMuted,
         borderRadius: BorderRadius.circular(AppRadius.lg),
+        border: Border.all(color: palette.border),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -213,7 +225,7 @@ class _CarelyNote extends StatelessWidget {
           Text(
             'Carely remembered',
             style: context.texts.bodySmall?.copyWith(
-              color: AppColors.primary,
+              color: palette.accent,
               fontWeight: FontWeight.w700,
               fontSize: 12,
             ),
@@ -273,9 +285,9 @@ class _FailureNotice extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: AppSpacing.lg),
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        color: AppColors.danger.withValues(alpha: .08),
+        color: AppColors.danger.withValues(alpha: .1),
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: AppColors.danger.withValues(alpha: .25)),
+        border: Border.all(color: AppColors.danger.withValues(alpha: .3)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -287,7 +299,7 @@ class _FailureNotice extends StatelessWidget {
                 : 'That message did not reach Carely. Your words are still '
                       'here — we can try again.',
             style: context.texts.bodyMedium?.copyWith(
-              color: context.colors.onSurface,
+              color: context.palette.heading,
             ),
           ),
           const SizedBox(height: AppSpacing.md),
@@ -311,6 +323,94 @@ class _FailureNotice extends StatelessWidget {
   }
 }
 
+/// The action chips, check-in prompts, and safety message that ride along
+/// with Carely's latest reply.
+class _InteractionCues extends StatelessWidget {
+  const _InteractionCues({required this.interaction, required this.onChoose});
+
+  final CompanionInteraction interaction;
+  final ValueChanged<String> onChoose;
+
+  @override
+  Widget build(BuildContext context) {
+    final caption = interaction.checkInPrompt ?? interaction.moodCheckInPrompt;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (interaction.safetyMessage != null) ...[
+            _SafetyBanner(message: interaction.safetyMessage!),
+            const SizedBox(height: AppSpacing.md),
+          ],
+          if (interaction.actions.isNotEmpty)
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: [
+                for (final action in interaction.actions)
+                  _PromptChip(
+                    label: action.label,
+                    onTap: () => onChoose(action.prompt),
+                  ),
+              ],
+            ),
+          if (caption != null) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              caption,
+              style: context.texts.bodySmall?.copyWith(
+                fontStyle: FontStyle.italic,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Carely's crisis-support message — always visible, never buried under a
+/// chip or a dismiss action.
+class _SafetyBanner extends StatelessWidget {
+  const _SafetyBanner({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: AppColors.danger.withValues(alpha: .12),
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: AppColors.danger.withValues(alpha: .4)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(
+            Icons.favorite_rounded,
+            color: AppColors.danger,
+            size: 20,
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Text(
+              message,
+              style: context.texts.bodyMedium?.copyWith(
+                color: context.palette.heading,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _PromptChip extends StatefulWidget {
   const _PromptChip({required this.label, required this.onTap});
 
@@ -326,6 +426,8 @@ class _PromptChipState extends State<_PromptChip> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
+
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => _hovering = true),
@@ -333,20 +435,16 @@ class _PromptChipState extends State<_PromptChip> {
       child: AnimatedScale(
         duration: AppLayout.fast,
         curve: Curves.easeOut,
-        scale: _hovering ? 1.04 : 1,
+        scale: _hovering ? 1.03 : 1,
         child: ActionChip(
           onPressed: widget.onTap,
           label: Text(widget.label),
           labelStyle: context.texts.bodyMedium?.copyWith(
-            color: _hovering ? Colors.white : context.colors.onSurface,
+            color: _hovering ? palette.onAccent : palette.heading,
             fontWeight: FontWeight.w600,
           ),
-          backgroundColor: _hovering
-              ? AppColors.primary
-              : Colors.transparent,
-          side: BorderSide(
-            color: _hovering ? AppColors.primary : context.colors.outline,
-          ),
+          backgroundColor: _hovering ? palette.accent : Colors.transparent,
+          side: BorderSide(color: _hovering ? palette.accent : palette.border),
         ),
       ),
     );

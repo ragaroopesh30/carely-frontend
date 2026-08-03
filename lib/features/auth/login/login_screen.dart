@@ -59,13 +59,13 @@ class LoginScreen extends ConsumerWidget {
     final isLoading = ref.watch(
       loginControllerProvider.select((state) => state.isLoading),
     );
+    final palette = context.palette;
 
     return Scaffold(
       body: AppBackdrop(
-        animated: false,
         child: SafeArea(
           child: PageWidth(
-            maxWidth: 460,
+            maxWidth: 440,
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.xxl,
@@ -81,18 +81,18 @@ class LoginScreen extends ConsumerWidget {
                       onPressed: isLoading ? null : () => Navigator.pop(context),
                       tooltip: 'Back',
                       icon: const Icon(Icons.arrow_back_rounded),
-                      color: context.colors.onSurface,
-                    ),
-                  const SizedBox(height: AppSpacing.xxxl),
+                      color: palette.heading,
+                    )
+                  else
+                    const SizedBox(height: kToolbarHeight),
+                  const SizedBox(height: AppSpacing.xl),
+                  _WelcomeMark(palette: palette),
+                  const SizedBox(height: AppSpacing.xxl),
                   Text('Welcome back', style: context.texts.headlineLarge),
-                  const SizedBox(height: AppSpacing.md),
+                  const SizedBox(height: AppSpacing.sm),
                   Text(
                     'Pick up wherever you left off. Carely still remembers.',
-                    style: context.texts.bodyLarge?.copyWith(
-                      color: context.isDark
-                          ? const Color(0xFF9DB0A3)
-                          : AppColors.inkMuted,
-                    ),
+                    style: context.texts.bodyLarge,
                   ),
                   const SizedBox(height: AppSpacing.xxxl),
                   // AutofillGroup lets password managers fill both fields.
@@ -107,7 +107,17 @@ class LoginScreen extends ConsumerWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(height: AppSpacing.xl),
+                  const SizedBox(height: AppSpacing.xxl),
+                  Center(
+                    child: TextButton(
+                      onPressed: isLoading
+                          ? null
+                          : () =>
+                                Navigator.pushReplacementNamed(context, '/register'),
+                      child: const Text('New here? Create an account'),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
                   Center(
                     child: Text(
                       'Your conversations stay yours.',
@@ -120,6 +130,28 @@ class LoginScreen extends ConsumerWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// A small, still mark that echoes the onboarding brand icon — a familiar
+/// face rather than a bare form when you arrive to sign in.
+class _WelcomeMark extends StatelessWidget {
+  const _WelcomeMark({required this.palette});
+
+  final AppPalette palette;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 56,
+      height: 56,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: palette.accent.withValues(alpha: .16),
+        border: Border.all(color: palette.accent.withValues(alpha: .35)),
+      ),
+      child: Icon(Icons.spa_rounded, size: 26, color: palette.accent),
     );
   }
 }

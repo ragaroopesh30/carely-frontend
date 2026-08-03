@@ -41,16 +41,25 @@ class ChatController extends StateNotifier<ChatState> {
 
   Future<void> _deliver(String text) async {
     try {
-      final response = await _repository.sendMessage(text);
+      final response = await _repository.sendMessage(
+        text,
+        conversationId: state.conversationId,
+      );
 
       if (!mounted) return;
       state = state.copyWith(
         messages: [
           ...state.messages,
-          Message(text: response.reply, isUser: false, timestamp: DateTime.now()),
+          Message(
+            text: response.reply,
+            isUser: false,
+            timestamp: DateTime.now(),
+            interaction: response.interaction,
+          ),
         ],
         isLoading: false,
         clearFailure: true,
+        conversationId: response.conversationId,
       );
     } on DioException catch (e) {
       if (!mounted) return;

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:carely/features/auth/login/login_screen.dart';
 import 'package:carely/features/auth/onboarding/onboarding_screen.dart';
+import 'package:carely/features/auth/register/register_screen.dart';
 import 'package:carely/features/chat/chat_screen.dart';
 import 'package:carely/features/home/home_screen.dart';
 
@@ -16,6 +17,11 @@ class AppRouter {
       case '/login':
         return MaterialPageRoute(
           builder: (_) => const LoginScreen(),
+        );
+
+      case '/register':
+        return MaterialPageRoute(
+          builder: (_) => const RegisterScreen(),
         );
 
       case '/home':

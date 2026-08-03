@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme.dart';
 
-/// Lifts its child on hover / press.
+/// Lifts its child slightly on hover / press.
 ///
 /// The shadow is drawn with the same [borderRadius] as the child so it hugs
-/// rounded cards instead of leaking a rectangular halo behind them.
+/// rounded cards instead of leaking a rectangular halo behind them. Kept
+/// deliberately subtle — a quiet nudge, not a bounce.
 class HoverLift extends StatefulWidget {
   const HoverLift({
     super.key,
@@ -34,12 +35,13 @@ class _HoverLiftState extends State<HoverLift> {
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(widget.borderRadius);
+    final shadowColor = context.isDark ? Colors.black : AppColors.ivoryHeading;
 
     Widget content = AnimatedScale(
       scale: _pressed
-          ? 0.985
+          ? 0.99
           : _raised
-          ? 1.015
+          ? 1.008
           : 1,
       duration: AppLayout.fast,
       curve: Curves.easeOut,
@@ -51,9 +53,9 @@ class _HoverLiftState extends State<HoverLift> {
           boxShadow: _raised
               ? [
                   BoxShadow(
-                    color: AppColors.deepGreen.withValues(alpha: .16),
-                    blurRadius: 22,
-                    offset: const Offset(0, 10),
+                    color: shadowColor.withValues(alpha: .18),
+                    blurRadius: 16,
+                    offset: const Offset(0, 6),
                   ),
                 ]
               : const [],

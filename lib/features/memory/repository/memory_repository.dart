@@ -1,0 +1,35 @@
+import 'package:dio/dio.dart';
+import 'package:logger/logger.dart';
+
+import '../../../core/api/api_client.dart';
+import '../models/memory_item.dart';
+
+final _log = Logger();
+
+class MemoryRepository {
+  /// The user's standing goals — mirrors what Carely already surfaces to
+  /// itself as "what they are working toward" when replying.
+  Future<List<MemoryItem>> listGoals({int limit = 5}) async {
+    try {
+      final response = await ApiClient.dio.get(
+        '/memory',
+        queryParameters: {"category": "goal", "limit": limit},
+      );
+
+      return (response.data as List<dynamic>)
+          .map((json) => MemoryItem.fromJson(json as Map<String, dynamic>))
+          // Filtered again here, not just relying on the backend's ?category
+          // param — older/unmigrated backends silently ignore unknown query
+          // params rather than rejecting them, which would otherwise leak
+          // every memory (name, allergies, etc.) into a "goals" card.
+          .where((memory) => memory.category == "goal")
+          .toList();
+    } on DioException catch (e) {
+      _log.e(
+        'Failed to load goal memories',
+        error: '${e.type} ${e.response?.statusCode}: ${e.message}',
+      );
+      rethrow;
+    }
+  }
+}

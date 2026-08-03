@@ -1,11 +1,30 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme.dart';
 import '../../core/services/auth_service.dart';
 import '../../core/widgets/app_backdrop.dart';
 import '../../core/widgets/hover_lift.dart';
+import '../memory/memory_provider.dart';
+import '../reminders/reminder_provider.dart';
 
-class HomeScreen extends StatelessWidget {
+/// Shown in place of a goal card when there is nothing pinned yet — picks a
+/// different line each day rather than always leading with the same one.
+const _goalMotivationLines = [
+  'Small goals, followed through, add up to a different life. What is one you are carrying right now?',
+  'You do not need the whole plan today, just the next honest step.',
+  'The goals that matter are rarely the loud ones. What is quietly on your mind?',
+  'Progress does not have to be big to be real. What is one thing you are working toward?',
+  'Tell me a goal, even a small one, and I will help you hold onto it.',
+];
+
+String _goalMotivationLine() {
+  final now = DateTime.now();
+  final dayOfYear = now.difference(DateTime(now.year, 1, 1)).inDays;
+  return _goalMotivationLines[dayOfYear % _goalMotivationLines.length];
+}
+
+class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   /// "Good morning" / "afternoon" / "evening" — the old copy said evening at
@@ -84,9 +103,29 @@ class HomeScreen extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final texts = context.texts;
+    final palette = context.palette;
     final name = AuthService().getFirstName();
+    // Silently empty on loading/error — a placeholder or a fetch error is
+    // not something to greet someone with on the way in.
+    final goals = ref.watch(goalMemoriesProvider).asData?.value ?? const [];
+    final reminder = ref.watch(nextReminderProvider).asData?.value;
+
+    final holdingOntoCards = <Widget>[
+      for (final goal in goals)
+        _MemoryCard(
+          icon: Icons.flag_outlined,
+          title: goal.title ?? 'Goal',
+          detail: goal.content,
+        ),
+      if (reminder != null)
+        _MemoryCard(
+          icon: Icons.favorite_border_rounded,
+          title: 'A gentle reminder',
+          detail: reminder.title,
+        ),
+    ];
 
     return Scaffold(
       body: AppBackdrop(
@@ -106,8 +145,8 @@ class HomeScreen extends StatelessWidget {
                       child: Text(
                         'carely',
                         style: texts.headlineSmall?.copyWith(
-                          fontSize: 25,
-                          letterSpacing: -1,
+                          fontSize: 24,
+                          letterSpacing: -0.8,
                         ),
                       ),
                     ),
@@ -121,16 +160,13 @@ class HomeScreen extends StatelessWidget {
                           width: 42,
                           height: 42,
                           decoration: BoxDecoration(
-                            color: context.isDark
-                                ? AppColors.darkSurfaceMuted
-                                : AppColors.surfaceAccent,
+                            color: palette.surfaceMuted,
                             shape: BoxShape.circle,
+                            border: Border.all(color: palette.border),
                           ),
                           child: Icon(
                             Icons.person_outline_rounded,
-                            color: context.isDark
-                                ? AppColors.pulse
-                                : AppColors.deepGreen,
+                            color: palette.heading,
                           ),
                         ),
                       ),
@@ -150,28 +186,21 @@ class HomeScreen extends StatelessWidget {
                 Text(
                   'You have carried a lot this week. We do not have to solve '
                   'it all tonight.',
-                  style: texts.bodyLarge?.copyWith(
-                    color: context.isDark
-                        ? const Color(0xFF9DB0A3)
-                        : AppColors.inkMuted,
-                  ),
+                  style: texts.bodyLarge,
                 ),
                 const SizedBox(height: AppSpacing.xxl),
                 _CheckInCard(onTap: () => _openCarely(context)),
                 const SizedBox(height: AppSpacing.xxl),
                 Text('Things I’m holding onto', style: texts.titleLarge),
                 const SizedBox(height: AppSpacing.md),
-                const _MemoryCard(
-                  icon: Icons.flag_outlined,
-                  title: 'Your next step',
-                  detail: 'Make space for your gym routine this week.',
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                const _MemoryCard(
-                  icon: Icons.favorite_border_rounded,
-                  title: 'A gentle reminder',
-                  detail: 'You wanted to call your mom when things felt calmer.',
-                ),
+                if (holdingOntoCards.isNotEmpty)
+                  for (var i = 0; i < holdingOntoCards.length; i++) ...[
+                    holdingOntoCards[i],
+                    if (i != holdingOntoCards.length - 1)
+                      const SizedBox(height: AppSpacing.sm),
+                  ]
+                else
+                  _GoalsEmptyState(onTap: () => _openCarely(context)),
                 const SizedBox(height: AppSpacing.xxl),
                 Text('A small place to start', style: texts.titleLarge),
                 const SizedBox(height: AppSpacing.md),
@@ -185,108 +214,132 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-class _CheckInCard extends StatefulWidget {
+class _CheckInCard extends StatelessWidget {
   const _CheckInCard({required this.onTap});
 
   final VoidCallback onTap;
 
   @override
-  State<_CheckInCard> createState() => _CheckInCardState();
-}
-
-class _CheckInCardState extends State<_CheckInCard>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _breath = AnimationController(
-    vsync: this,
-    duration: const Duration(seconds: 3),
-  )..repeat(reverse: true);
-
-  @override
-  void dispose() {
-    _breath.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final still = MediaQuery.disableAnimationsOf(context);
+    final palette = context.palette;
 
     return HoverLift(
-      onTap: widget.onTap,
+      onTap: onTap,
       borderRadius: AppRadius.xl,
       semanticLabel: 'A quiet check-in. How are you, really? Talk with Carely.',
       child: Container(
-        padding: const EdgeInsets.all(22),
+        padding: const EdgeInsets.all(AppSpacing.xl),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [AppColors.deepGreen, AppColors.deepGreenSoft],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
+          color: palette.surface,
           borderRadius: BorderRadius.circular(AppRadius.xl),
+          border: Border.all(color: palette.accent.withValues(alpha: .3)),
         ),
-        child: Column(
+        child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: palette.accent.withValues(alpha: .14),
+              ),
+              child: Icon(
+                Icons.self_improvement_rounded,
+                color: palette.accent,
+                size: 22,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.lg),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
                     'A quiet check-in',
-                    style: context.texts.titleMedium?.copyWith(
-                      color: AppColors.onGreenMuted,
+                    style: context.texts.bodySmall?.copyWith(
+                      color: palette.accent,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                ),
-                AnimatedBuilder(
-                  animation: _breath,
-                  builder: (_, child) => Transform.scale(
-                    scale: still ? 1 : 0.9 + _breath.value * .14,
-                    child: child,
-                  ),
-                  child: Container(
-                    width: 10,
-                    height: 10,
-                    decoration: const BoxDecoration(
-                      color: AppColors.pulse,
-                      shape: BoxShape.circle,
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    'How are you, really?',
+                    style: context.texts.headlineSmall?.copyWith(
+                      fontStyle: FontStyle.italic,
                     ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              'How are you, really?',
-              style: context.texts.headlineSmall?.copyWith(
-                color: Colors.white,
-                fontSize: 26,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              'There is no right way to answer.',
-              style: context.texts.bodyLarge?.copyWith(
-                color: AppColors.onGreenBright,
-                fontSize: 15,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            Row(
-              children: [
-                Text(
-                  'Talk with Carely',
-                  style: context.texts.titleMedium?.copyWith(
-                    color: Colors.white,
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    'There is no right way to answer.',
+                    style: context.texts.bodyMedium,
                   ),
+                  const SizedBox(height: AppSpacing.lg),
+                  Row(
+                    children: [
+                      Text(
+                        'Talk with Carely',
+                        style: context.texts.titleMedium?.copyWith(
+                          color: palette.accent,
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Icon(
+                        Icons.arrow_forward_rounded,
+                        color: palette.accent,
+                        size: 18,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _GoalsEmptyState extends StatelessWidget {
+  const _GoalsEmptyState({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+
+    return HoverLift(
+      onTap: onTap,
+      borderRadius: AppRadius.md,
+      semanticLabel: 'Share a goal with Carely',
+      child: Container(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        decoration: BoxDecoration(
+          color: palette.surface,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          border: Border.all(color: palette.accent.withValues(alpha: .3)),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(9),
+              decoration: BoxDecoration(
+                color: palette.accent.withValues(alpha: .14),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(Icons.flag_outlined, color: palette.accent, size: 19),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Text(
+                _goalMotivationLine(),
+                style: context.texts.bodyMedium?.copyWith(
+                  color: palette.heading,
                 ),
-                const SizedBox(width: AppSpacing.sm),
-                const Icon(
-                  Icons.arrow_forward_rounded,
-                  color: Colors.white,
-                  size: 18,
-                ),
-              ],
+              ),
             ),
           ],
         ),
@@ -308,13 +361,14 @@ class _MemoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
+
     return Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        color: context.isDark
-            ? AppColors.darkSurface.withValues(alpha: .7)
-            : AppColors.surface.withValues(alpha: .72),
+        color: palette.surface,
         borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: palette.border),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -322,12 +376,10 @@ class _MemoryCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(9),
             decoration: BoxDecoration(
-              color: context.isDark
-                  ? AppColors.darkSurfaceMuted
-                  : AppColors.surfaceMuted,
+              color: palette.surfaceMuted,
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, color: AppColors.primary, size: 19),
+            child: Icon(icon, color: palette.accent, size: 19),
           ),
           const SizedBox(width: AppSpacing.md),
           Expanded(
@@ -358,6 +410,8 @@ class _WriteRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
+
     return HoverLift(
       onTap: onTap,
       semanticLabel: 'Write what is on your mind',
@@ -369,17 +423,13 @@ class _WriteRow extends StatelessWidget {
           vertical: AppSpacing.lg,
         ),
         decoration: BoxDecoration(
-          color: context.isDark
-              ? AppColors.darkSurface.withValues(alpha: .7)
-              : AppColors.surface.withValues(alpha: .8),
+          color: palette.surface,
           borderRadius: BorderRadius.circular(AppRadius.md),
-          border: Border.all(
-            color: context.isDark ? AppColors.darkBorder : AppColors.border,
-          ),
+          border: Border.all(color: palette.border),
         ),
         child: Row(
           children: [
-            const Icon(Icons.edit_outlined, color: AppColors.primary, size: 20),
+            Icon(Icons.edit_outlined, color: palette.accent, size: 20),
             const SizedBox(width: AppSpacing.md),
             Expanded(
               child: Text(
@@ -387,11 +437,7 @@ class _WriteRow extends StatelessWidget {
                 style: context.texts.titleMedium,
               ),
             ),
-            const Icon(
-              Icons.arrow_forward_rounded,
-              color: AppColors.primary,
-              size: 20,
-            ),
+            Icon(Icons.arrow_forward_rounded, color: palette.accent, size: 20),
           ],
         ),
       ),

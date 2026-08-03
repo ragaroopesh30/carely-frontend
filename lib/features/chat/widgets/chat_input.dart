@@ -57,7 +57,7 @@ class _ChatInputState extends State<ChatInput> {
 
   @override
   Widget build(BuildContext context) {
-    final dark = context.isDark;
+    final palette = context.palette;
 
     return Container(
       padding: const EdgeInsets.fromLTRB(
@@ -67,12 +67,8 @@ class _ChatInputState extends State<ChatInput> {
         AppSpacing.lg,
       ),
       decoration: BoxDecoration(
-        color: dark ? AppColors.darkBackground : AppColors.cream,
-        border: Border(
-          top: BorderSide(
-            color: dark ? AppColors.darkBorder : AppColors.borderSoft,
-          ),
-        ),
+        color: palette.background,
+        border: Border(top: BorderSide(color: palette.border)),
       ),
       child: SafeArea(
         top: false,
@@ -93,7 +89,7 @@ class _ChatInputState extends State<ChatInput> {
                   textCapitalization: TextCapitalization.sentences,
                   decoration: InputDecoration(
                     hintText: 'Say what is on your mind...',
-                    fillColor: dark ? AppColors.darkSurface : Colors.white,
+                    fillColor: palette.surface,
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: AppSpacing.lg,
                       vertical: 14,
@@ -108,10 +104,7 @@ class _ChatInputState extends State<ChatInput> {
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(AppRadius.lg),
-                      borderSide: const BorderSide(
-                        color: AppColors.primary,
-                        width: 1.5,
-                      ),
+                      borderSide: BorderSide(color: palette.accent, width: 1.4),
                     ),
                   ),
                 ),
@@ -140,19 +133,14 @@ class _ChatInputState extends State<ChatInput> {
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         color: !canSend
-                            ? (dark
-                                  ? AppColors.darkSurfaceMuted
-                                  : AppColors.border)
-                            : (_hovering
-                                  ? AppColors.primary
-                                  : AppColors.deepGreen),
+                            ? palette.surfaceMuted
+                            : palette.accent,
                       ),
                       child: IconButton(
                         onPressed: canSend ? _submit : null,
                         tooltip: 'Send',
                         icon: const Icon(Icons.arrow_upward_rounded),
-                        color: Colors.white,
-                        disabledColor: Colors.white70,
+                        color: canSend ? palette.onAccent : palette.muted,
                       ),
                     ),
                   ),

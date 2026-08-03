@@ -65,6 +65,8 @@ class _LoginFormState extends State<LoginForm> {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
+
     return Form(
       key: _formKey,
       child: Column(
@@ -79,9 +81,13 @@ class _LoginFormState extends State<LoginForm> {
             enabled: !widget.isLoading,
             validator: _validateEmail,
             onFieldSubmitted: (_) => _passwordFocus.requestFocus(),
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               labelText: 'Email',
-              prefixIcon: Icon(Icons.alternate_email_rounded, size: 20),
+              prefixIcon: Icon(
+                Icons.alternate_email_rounded,
+                size: 20,
+                color: palette.muted,
+              ),
             ),
           ),
           const SizedBox(height: AppSpacing.lg),
@@ -97,7 +103,11 @@ class _LoginFormState extends State<LoginForm> {
             onFieldSubmitted: (_) => _submit(),
             decoration: InputDecoration(
               labelText: 'Password',
-              prefixIcon: const Icon(Icons.lock_outline_rounded, size: 20),
+              prefixIcon: Icon(
+                Icons.lock_outline_rounded,
+                size: 20,
+                color: palette.muted,
+              ),
               suffixIcon: IconButton(
                 onPressed: () =>
                     setState(() => _obscurePassword = !_obscurePassword),
@@ -107,6 +117,7 @@ class _LoginFormState extends State<LoginForm> {
                       ? Icons.visibility_off_outlined
                       : Icons.visibility_outlined,
                   size: 20,
+                  color: palette.muted,
                 ),
               ),
             ),
@@ -115,12 +126,12 @@ class _LoginFormState extends State<LoginForm> {
           ElevatedButton(
             onPressed: widget.isLoading ? null : _submit,
             child: widget.isLoading
-                ? const SizedBox(
+                ? SizedBox(
                     width: 22,
                     height: 22,
                     child: CircularProgressIndicator(
                       strokeWidth: 2.2,
-                      color: Colors.white,
+                      color: palette.onAccent,
                     ),
                   )
                 : const Text('Sign in'),

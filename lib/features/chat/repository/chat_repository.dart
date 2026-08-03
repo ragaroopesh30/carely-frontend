@@ -5,12 +5,13 @@ import '../models/chat_request.dart';
 import '../models/chat_response.dart';
 
 class ChatRepository {
-  Future<ChatResponse> sendMessage(String message) async {
+  Future<ChatResponse> sendMessage(String message, {String? conversationId}) async {
     try {
       final response = await ApiClient.dio.post(
         "/conversation/chat",
         data: ChatRequest(
           message: message,
+          conversationId: conversationId,
         ).toJson(),
       );
 

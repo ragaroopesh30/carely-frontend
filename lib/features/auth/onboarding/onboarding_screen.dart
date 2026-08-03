@@ -36,7 +36,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
       opacity: animation,
       child: SlideTransition(
         position: Tween<Offset>(
-          begin: const Offset(0, .12),
+          begin: const Offset(0, .1),
           end: Offset.zero,
         ).animate(animation),
         child: child,
@@ -45,14 +45,16 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   }
 
   void _continue() {
-    // Someone already signed in on this device goes straight home.
-    final route = AuthService().isSignedIn ? '/home' : '/login';
+    // Someone already signed in on this device goes straight home; a new
+    // face starts an account instead of landing on the sign-in form.
+    final route = AuthService().isSignedIn ? '/home' : '/register';
     Navigator.pushReplacementNamed(context, route);
   }
 
   @override
   Widget build(BuildContext context) {
     final texts = context.texts;
+    final palette = context.palette;
 
     return Scaffold(
       body: AppBackdrop(
@@ -64,14 +66,11 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Spacer(flex: 2),
-                  _stagger(0, const _BreathingMark()),
+                  _stagger(0, const _BrandMark()),
                   const SizedBox(height: AppSpacing.xxl),
                   _stagger(
                     1,
-                    Text(
-                      'A place to be known',
-                      style: texts.displaySmall,
-                    ),
+                    Text('A place to be known', style: texts.displaySmall),
                   ),
                   const SizedBox(height: AppSpacing.lg),
                   _stagger(
@@ -79,12 +78,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                     Text(
                       'Carely remembers the little things, checks in gently, '
                       'and stays with the parts of life that matter to you.',
-                      style: texts.bodyLarge?.copyWith(
-                        color: context.isDark
-                            ? const Color(0xFF9DB0A3)
-                            : AppColors.inkMuted,
-                        fontSize: 17,
-                      ),
+                      style: texts.bodyLarge?.copyWith(fontSize: 17),
                     ),
                   ),
                   const Spacer(flex: 3),
@@ -101,7 +95,10 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                         TextButton(
                           onPressed: () =>
                               Navigator.pushNamed(context, '/login'),
-                          child: const Text('I already have an account'),
+                          child: Text(
+                            'I already have an account',
+                            style: TextStyle(color: palette.muted),
+                          ),
                         ),
                       ],
                     ),
@@ -117,79 +114,41 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   }
 }
 
-/// A slow, calm pulse — sets the tone for the app before a word is read.
-class _BreathingMark extends StatefulWidget {
-  const _BreathingMark();
-
-  @override
-  State<_BreathingMark> createState() => _BreathingMarkState();
-}
-
-class _BreathingMarkState extends State<_BreathingMark>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _breath = AnimationController(
-    vsync: this,
-    duration: const Duration(seconds: 4),
-  )..repeat(reverse: true);
-
-  @override
-  void dispose() {
-    _breath.dispose();
-    super.dispose();
-  }
+/// A quiet, static glow behind the brand icon — presence without motion.
+class _BrandMark extends StatelessWidget {
+  const _BrandMark();
 
   @override
   Widget build(BuildContext context) {
-    final still = MediaQuery.disableAnimationsOf(context);
+    final accent = context.palette.accent;
 
     return ExcludeSemantics(
-      child: AnimatedBuilder(
-        animation: _breath,
-        builder: (context, child) {
-          final t = still ? 0.5 : _breath.value;
-          return SizedBox(
-            width: 116,
-            height: 116,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                // Outer halo expands and fades as it grows.
-                Container(
-                  width: 84 + t * 32,
-                  height: 84 + t * 32,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: AppColors.primary.withValues(alpha: .18 - t * .12),
-                  ),
-                ),
-                Container(
-                  width: 72,
-                  height: 72,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: const LinearGradient(
-                      colors: [AppColors.primary, AppColors.deepGreenSoft],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.primary.withValues(alpha: .3),
-                        blurRadius: 28,
-                        offset: const Offset(0, 12),
-                      ),
-                    ],
-                  ),
-                  child: const Icon(
-                    Icons.spa_rounded,
-                    size: 34,
-                    color: Colors.white,
-                  ),
-                ),
-              ],
+      child: SizedBox(
+        width: 104,
+        height: 104,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Container(
+              width: 104,
+              height: 104,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: accent.withValues(alpha: .1),
+              ),
             ),
-          );
-        },
+            Container(
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: accent.withValues(alpha: .16),
+                border: Border.all(color: accent.withValues(alpha: .35)),
+              ),
+              child: Icon(Icons.spa_rounded, size: 32, color: accent),
+            ),
+          ],
+        ),
       ),
     );
   }

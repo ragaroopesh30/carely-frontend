@@ -37,13 +37,9 @@ class _MessageBubbleState extends State<MessageBubble>
 
   @override
   Widget build(BuildContext context) {
-    final dark = context.isDark;
-    final bubbleColor = widget.isUser
-        ? AppColors.deepGreen
-        : (dark ? AppColors.darkSurfaceMuted : AppColors.surfaceMuted);
-    final textColor = widget.isUser
-        ? Colors.white
-        : (dark ? const Color(0xFFE7EFE9) : AppColors.deepGreen);
+    final palette = context.palette;
+    final bubbleColor = widget.isUser ? palette.accent : palette.surfaceMuted;
+    final textColor = widget.isUser ? palette.onAccent : palette.heading;
 
     final radius = BorderRadius.circular(AppRadius.md).copyWith(
       bottomRight: Radius.circular(widget.isUser ? 4 : AppRadius.md),

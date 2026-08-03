@@ -1,48 +1,91 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Design tokens for Carely.
+/// Design tokens for Carely — "Calm Dusk": a quiet, evening palette so the
+/// app feels like a settled room rather than a bright dashboard.
 ///
-/// Every colour, radius and spacing value used in the app comes from here so
-/// screens stay in sync. Prefer `context.colors` / `Theme.of(context)` over
-/// reaching for these constants directly inside widgets.
+/// Prefer `context.palette` for any colour a widget needs, rather than
+/// reaching for these constants or writing `context.isDark ? a : b` inline.
 class AppColors {
   const AppColors._();
 
-  // Brand
-  static const Color primary = Color(0xFF6C9E82);
-  static const Color deepGreen = Color(0xFF294B3A);
-  static const Color deepGreenSoft = Color(0xFF3D7056);
+  // Dusk — the dark, flagship surface.
+  static const Color duskBackground = Color(0xFF12151B);
+  static const Color duskSurface = Color(0xFF1A1F27);
+  static const Color duskSurfaceMuted = Color(0xFF222A35);
+  static const Color duskBorder = Color(0xFF2C333F);
+  static const Color duskHeading = Color(0xFFF3F0E9);
+  static const Color duskBody = Color(0xFFD7DADE);
+  static const Color duskMuted = Color(0xFF8B93A2);
 
-  // Light surfaces
-  static const Color cream = Color(0xFFF8F5F0);
-  static const Color creamTint = Color(0xFFF2F7F1);
-  static const Color surface = Colors.white;
-  static const Color surfaceMuted = Color(0xFFEAF1EB);
-  static const Color surfaceAccent = Color(0xFFE3EEE6);
+  // Ivory — the light surface, same family, softened for daylight.
+  static const Color ivoryBackground = Color(0xFFFBF8F2);
+  static const Color ivorySurface = Color(0xFFFFFFFF);
+  static const Color ivorySurfaceMuted = Color(0xFFF1ECE1);
+  static const Color ivoryBorder = Color(0xFFE4DED0);
+  static const Color ivoryHeading = Color(0xFF23271F);
+  static const Color ivoryBody = Color(0xFF3B3F38);
+  static const Color ivoryMuted = Color(0xFF767F73);
 
-  // Light text
-  static const Color ink = Color(0xFF222222);
-  static const Color inkMuted = Color(0xFF637067);
-  static const Color inkFaint = Color(0xFF829087);
+  // Accent — a quiet sage, one shade per surface for correct contrast.
+  static const Color sageOnDusk = Color(0xFF9CC1AB);
+  static const Color sageOnIvory = Color(0xFF4C7A63);
 
-  // Light lines
-  static const Color border = Color(0xFFD6DED6);
-  static const Color borderSoft = Color(0xFFE6E5DF);
+  static const Color danger = Color(0xFFCC6E52);
+}
 
-  // On dark green surfaces
-  static const Color onGreenBright = Color(0xFFDDEBE0);
-  static const Color onGreenMuted = Color(0xFFB9D5C2);
-  static const Color pulse = Color(0xFFA9D4B3);
+/// Resolved colours for the active brightness. Widgets read `context.palette`
+/// instead of branching on `context.isDark` themselves.
+class AppPalette {
+  const AppPalette({
+    required this.background,
+    required this.surface,
+    required this.surfaceMuted,
+    required this.border,
+    required this.heading,
+    required this.body,
+    required this.muted,
+    required this.accent,
+    required this.onAccent,
+  });
 
-  // Dark surfaces
-  static const Color darkBackground = Color(0xFF13201A);
-  static const Color darkSurface = Color(0xFF1B2C23);
-  static const Color darkSurfaceMuted = Color(0xFF24382C);
-  static const Color darkBorder = Color(0xFF2F4436);
+  final Color background;
+  final Color surface;
+  final Color surfaceMuted;
+  final Color border;
+  final Color heading;
+  final Color body;
+  final Color muted;
 
-  // Feedback
-  static const Color danger = Color(0xFFB3452F);
+  /// The single accent used for CTAs, icons and highlights.
+  final Color accent;
+
+  /// Text/icon colour to place on top of [accent].
+  final Color onAccent;
+
+  static const dusk = AppPalette(
+    background: AppColors.duskBackground,
+    surface: AppColors.duskSurface,
+    surfaceMuted: AppColors.duskSurfaceMuted,
+    border: AppColors.duskBorder,
+    heading: AppColors.duskHeading,
+    body: AppColors.duskBody,
+    muted: AppColors.duskMuted,
+    accent: AppColors.sageOnDusk,
+    onAccent: AppColors.duskBackground,
+  );
+
+  static const ivory = AppPalette(
+    background: AppColors.ivoryBackground,
+    surface: AppColors.ivorySurface,
+    surfaceMuted: AppColors.ivorySurfaceMuted,
+    border: AppColors.ivoryBorder,
+    heading: AppColors.ivoryHeading,
+    body: AppColors.ivoryBody,
+    muted: AppColors.ivoryMuted,
+    accent: AppColors.sageOnIvory,
+    onAccent: Colors.white,
+  );
 }
 
 /// Spacing scale (4pt grid).
@@ -56,16 +99,17 @@ class AppSpacing {
   static const double xl = 20;
   static const double xxl = 28;
   static const double xxxl = 40;
+  static const double xxxxl = 56;
 }
 
-/// Corner radii.
+/// Corner radii — restrained, so cards read as refined rather than bubbly.
 class AppRadius {
   const AppRadius._();
 
-  static const double sm = 12;
-  static const double md = 18;
-  static const double lg = 22;
-  static const double xl = 26;
+  static const double sm = 10;
+  static const double md = 16;
+  static const double lg = 20;
+  static const double xl = 24;
   static const double pill = 999;
 }
 
@@ -85,38 +129,44 @@ class AppLayout {
 class AppTheme {
   const AppTheme._();
 
-  // Kept for backwards compatibility with existing screens.
-  static const Color primary = AppColors.primary;
-  static const Color deepGreen = AppColors.deepGreen;
-  static const Color background = AppColors.cream;
-  static const Color text = AppColors.ink;
-
-  static TextTheme _textTheme(Color heading, Color body, Color muted) {
+  static TextTheme _textTheme(AppPalette palette) {
     final display = GoogleFonts.fraunces(
-      color: heading,
-      fontWeight: FontWeight.w700,
-      letterSpacing: -0.8,
-      height: 1.1,
+      color: palette.heading,
+      fontWeight: FontWeight.w600,
+      letterSpacing: -0.6,
+      height: 1.12,
     );
 
     return TextTheme(
-      displaySmall: display.copyWith(fontSize: 38),
-      headlineLarge: display.copyWith(fontSize: 32),
-      headlineMedium: display.copyWith(fontSize: 28),
-      headlineSmall: display.copyWith(fontSize: 24),
+      displaySmall: display.copyWith(fontSize: 36),
+      headlineLarge: display.copyWith(fontSize: 30),
+      headlineMedium: display.copyWith(fontSize: 26),
+      headlineSmall: display.copyWith(fontSize: 22),
       titleLarge: GoogleFonts.inter(
-        color: heading,
+        color: palette.heading,
         fontSize: 17,
-        fontWeight: FontWeight.w700,
+        fontWeight: FontWeight.w600,
       ),
       titleMedium: GoogleFonts.inter(
-        color: heading,
+        color: palette.heading,
         fontSize: 15,
         fontWeight: FontWeight.w600,
       ),
-      bodyLarge: GoogleFonts.inter(color: body, fontSize: 16, height: 1.5),
-      bodyMedium: GoogleFonts.inter(color: muted, fontSize: 14, height: 1.45),
-      bodySmall: GoogleFonts.inter(color: muted, fontSize: 12.5, height: 1.4),
+      bodyLarge: GoogleFonts.inter(
+        color: palette.body,
+        fontSize: 16,
+        height: 1.5,
+      ),
+      bodyMedium: GoogleFonts.inter(
+        color: palette.muted,
+        fontSize: 14,
+        height: 1.45,
+      ),
+      bodySmall: GoogleFonts.inter(
+        color: palette.muted,
+        fontSize: 12.5,
+        height: 1.4,
+      ),
       labelLarge: GoogleFonts.inter(
         fontSize: 15,
         fontWeight: FontWeight.w600,
@@ -125,29 +175,41 @@ class AppTheme {
     );
   }
 
-  static ThemeData _base(ColorScheme scheme, TextTheme textTheme) {
-    final isLight = scheme.brightness == Brightness.light;
-    final outline = isLight ? AppColors.border : Colors.white24;
+  static ThemeData _build(Brightness brightness, AppPalette palette) {
+    final textTheme = _textTheme(palette);
+    final scheme =
+        ColorScheme.fromSeed(
+          seedColor: AppColors.sageOnIvory,
+          brightness: brightness,
+        ).copyWith(
+          surface: palette.background,
+          onSurface: palette.body,
+          primary: palette.accent,
+          onPrimary: palette.onAccent,
+          outline: palette.border,
+          error: AppColors.danger,
+        );
 
     return ThemeData(
       useMaterial3: true,
+      brightness: brightness,
       colorScheme: scheme,
-      scaffoldBackgroundColor: scheme.surface,
+      scaffoldBackgroundColor: palette.background,
       textTheme: textTheme,
       splashFactory: InkSparkle.splashFactory,
       appBarTheme: AppBarTheme(
-        backgroundColor: scheme.surface,
-        foregroundColor: scheme.onSurface,
+        backgroundColor: palette.background,
+        foregroundColor: palette.heading,
         elevation: 0,
         centerTitle: false,
         titleTextStyle: textTheme.titleLarge,
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: isLight ? AppColors.deepGreen : AppColors.primary,
-          foregroundColor: isLight ? Colors.white : AppColors.darkBackground,
-          disabledBackgroundColor: scheme.onSurface.withValues(alpha: .12),
-          disabledForegroundColor: scheme.onSurface.withValues(alpha: .38),
+          backgroundColor: palette.accent,
+          foregroundColor: palette.onAccent,
+          disabledBackgroundColor: palette.muted.withValues(alpha: .18),
+          disabledForegroundColor: palette.muted,
           elevation: 0,
           minimumSize: const Size.fromHeight(54),
           textStyle: textTheme.labelLarge,
@@ -158,7 +220,7 @@ class AppTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: scheme.primary,
+          foregroundColor: palette.heading,
           textStyle: textTheme.labelLarge,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.sm),
@@ -167,32 +229,28 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: isLight
-            ? AppColors.surface
-            : AppColors.darkSurface.withValues(alpha: .8),
+        fillColor: palette.surface,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.lg,
           vertical: AppSpacing.lg,
         ),
-        hintStyle: textTheme.bodyLarge?.copyWith(
-          color: isLight ? AppColors.inkFaint : Colors.white38,
-        ),
+        hintStyle: textTheme.bodyLarge?.copyWith(color: palette.muted),
         labelStyle: textTheme.bodyMedium,
         floatingLabelStyle: textTheme.bodyMedium?.copyWith(
-          color: scheme.primary,
+          color: palette.accent,
           fontWeight: FontWeight.w600,
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
-          borderSide: BorderSide(color: outline),
+          borderSide: BorderSide(color: palette.border),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
-          borderSide: BorderSide(color: outline),
+          borderSide: BorderSide(color: palette.border),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
-          borderSide: BorderSide(color: scheme.primary, width: 1.6),
+          borderSide: BorderSide(color: palette.accent, width: 1.4),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
@@ -200,19 +258,19 @@ class AppTheme {
         ),
         focusedErrorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
-          borderSide: const BorderSide(color: AppColors.danger, width: 1.6),
+          borderSide: const BorderSide(color: AppColors.danger, width: 1.4),
         ),
       ),
       dividerTheme: DividerThemeData(
-        color: isLight ? AppColors.borderSoft : Colors.white12,
+        color: palette.border,
         thickness: 1,
         space: 1,
       ),
       chipTheme: ChipThemeData(
         backgroundColor: Colors.transparent,
-        side: BorderSide(color: outline),
+        side: BorderSide(color: palette.border),
         labelStyle: textTheme.bodyMedium?.copyWith(
-          color: scheme.onSurface,
+          color: palette.heading,
           fontWeight: FontWeight.w600,
         ),
         shape: RoundedRectangleBorder(
@@ -221,15 +279,16 @@ class AppTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: isLight ? AppColors.deepGreen : AppColors.darkSurface,
-        contentTextStyle: textTheme.bodyLarge?.copyWith(color: Colors.white),
+        backgroundColor: palette.surfaceMuted,
+        contentTextStyle: textTheme.bodyLarge?.copyWith(color: palette.heading),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.sm),
+          side: BorderSide(color: palette.border),
         ),
       ),
-      progressIndicatorTheme: ProgressIndicatorThemeData(color: scheme.primary),
+      progressIndicatorTheme: ProgressIndicatorThemeData(color: palette.accent),
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: isLight ? AppColors.cream : AppColors.darkSurface,
+        backgroundColor: palette.background,
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(
             top: Radius.circular(AppRadius.xl),
@@ -239,44 +298,18 @@ class AppTheme {
     );
   }
 
-  static final ThemeData lightTheme = _base(
-    ColorScheme.fromSeed(seedColor: AppColors.primary).copyWith(
-      brightness: Brightness.light,
-      primary: AppColors.primary,
-      onPrimary: Colors.white,
-      surface: AppColors.cream,
-      onSurface: AppColors.ink,
-      outline: AppColors.border,
-      error: AppColors.danger,
-    ),
-    _textTheme(AppColors.deepGreen, AppColors.ink, AppColors.inkMuted),
-  );
-
-  static final ThemeData darkTheme = _base(
-    ColorScheme.fromSeed(
-      seedColor: AppColors.primary,
-      brightness: Brightness.dark,
-    ).copyWith(
-      surface: AppColors.darkBackground,
-      onSurface: const Color(0xFFE7EFE9),
-      primary: AppColors.primary,
-      outline: Colors.white24,
-    ),
-    _textTheme(
-      const Color(0xFFE7EFE9),
-      const Color(0xFFE7EFE9),
-      const Color(0xFF9DB0A3),
-    ),
-  );
+  static final ThemeData lightTheme = _build(Brightness.light, AppPalette.ivory);
+  static final ThemeData darkTheme = _build(Brightness.dark, AppPalette.dusk);
 }
 
-/// Convenience accessors so screens read `context.colors.primary` instead of
-/// threading `Theme.of(context)` through every widget.
+/// Convenience accessors so screens read `context.palette.heading` instead of
+/// threading `Theme.of(context)` — and branching on brightness — everywhere.
 extension ThemeX on BuildContext {
   ThemeData get theme => Theme.of(this);
   ColorScheme get colors => Theme.of(this).colorScheme;
   TextTheme get texts => Theme.of(this).textTheme;
   bool get isDark => Theme.of(this).brightness == Brightness.dark;
+  AppPalette get palette => isDark ? AppPalette.dusk : AppPalette.ivory;
 
   /// True on phone-width layouts.
   bool get isCompact => MediaQuery.sizeOf(this).width < 600;

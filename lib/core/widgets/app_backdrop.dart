@@ -2,90 +2,28 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme.dart';
 
-/// The soft, slowly drifting gradient every Carely screen sits on.
-///
-/// Set [animated] to false for screens where a moving background would compete
-/// with the content (forms, for example).
-class AppBackdrop extends StatefulWidget {
-  const AppBackdrop({super.key, required this.child, this.animated = true});
+/// The quiet backdrop every Carely screen sits on: a single, static gradient
+/// that reads as depth rather than motion — no drifting or looping here, so
+/// the room feels settled instead of restless.
+class AppBackdrop extends StatelessWidget {
+  const AppBackdrop({super.key, required this.child});
 
   final Widget child;
-  final bool animated;
-
-  @override
-  State<AppBackdrop> createState() => _AppBackdropState();
-}
-
-class _AppBackdropState extends State<AppBackdrop>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _motion = AnimationController(
-    vsync: this,
-    duration: const Duration(seconds: 8),
-  );
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.animated) _motion.repeat(reverse: true);
-  }
-
-  @override
-  void didUpdateWidget(AppBackdrop oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.animated && !_motion.isAnimating) {
-      _motion.repeat(reverse: true);
-    } else if (!widget.animated && _motion.isAnimating) {
-      _motion.stop();
-    }
-  }
-
-  @override
-  void dispose() {
-    _motion.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
-    final dark = context.isDark;
-    final colors = dark
-        ? const [
-            AppColors.darkBackground,
-            AppColors.darkSurface,
-            AppColors.darkBackground,
-          ]
-        : const [AppColors.cream, AppColors.creamTint, AppColors.cream];
+    final palette = context.palette;
 
-    // Respect the OS "reduce motion" setting — a drifting background is exactly
-    // the kind of ambient animation that switch exists to turn off.
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
-
-    if (!widget.animated || reduceMotion) {
-      return DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: colors,
-          ),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [palette.background, palette.surface, palette.background],
+          stops: const [0, 0.55, 1],
         ),
-        child: widget.child,
-      );
-    }
-
-    return AnimatedBuilder(
-      animation: _motion,
-      builder: (_, child) => DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment(-.8 + _motion.value * .25, -1),
-            end: const Alignment(.8, 1),
-            colors: colors,
-          ),
-        ),
-        child: child,
       ),
-      child: widget.child,
+      child: child,
     );
   }
 }

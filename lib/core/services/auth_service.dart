@@ -3,6 +3,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 class AuthService {
   static const String _boxName = "carely";
   static const String _tokenKey = "access_token";
+  static const String _refreshTokenKey = "refresh_token";
   static const String _displayNameKey = "display_name";
   static const String _emailKey = "email";
 
@@ -12,7 +13,13 @@ class AuthService {
     await _box.put(_tokenKey, token);
   }
 
+  Future<void> saveRefreshToken(String token) async {
+    await _box.put(_refreshTokenKey, token);
+  }
+
   String? getToken() => _box.get(_tokenKey) as String?;
+
+  String? getRefreshToken() => _box.get(_refreshTokenKey) as String?;
 
   bool get isSignedIn {
     final token = getToken();
@@ -40,6 +47,7 @@ class AuthService {
 
   Future<void> logout() async {
     await _box.delete(_tokenKey);
+    await _box.delete(_refreshTokenKey);
     await _box.delete(_displayNameKey);
     await _box.delete(_emailKey);
   }
