@@ -32,4 +32,22 @@ class MemoryRepository {
       rethrow;
     }
   }
+
+  /// Birthdays, anniversaries — dates worth highlighting rather than left to
+  /// compete with everything else Carely remembers.
+  Future<List<MemoryItem>> listSpecialDates() async {
+    try {
+      final response = await ApiClient.dio.get('/memory/special-dates');
+
+      return (response.data as List<dynamic>)
+          .map((json) => MemoryItem.fromJson(json as Map<String, dynamic>))
+          .toList();
+    } on DioException catch (e) {
+      _log.e(
+        'Failed to load special dates',
+        error: '${e.type} ${e.response?.statusCode}: ${e.message}',
+      );
+      rethrow;
+    }
+  }
 }

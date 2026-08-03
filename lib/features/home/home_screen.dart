@@ -5,8 +5,9 @@ import '../../app/theme.dart';
 import '../../core/services/auth_service.dart';
 import '../../core/widgets/app_backdrop.dart';
 import '../../core/widgets/hover_lift.dart';
+import '../goals/goal_provider.dart';
+import '../goals/models/goal_progress.dart';
 import '../memory/memory_provider.dart';
-import '../reminders/reminder_provider.dart';
 
 /// Shown in place of a goal card when there is nothing pinned yet — picks a
 /// different line each day rather than always leading with the same one.
@@ -109,23 +110,9 @@ class HomeScreen extends ConsumerWidget {
     final name = AuthService().getFirstName();
     // Silently empty on loading/error — a placeholder or a fetch error is
     // not something to greet someone with on the way in.
-    final goals = ref.watch(goalMemoriesProvider).asData?.value ?? const [];
-    final reminder = ref.watch(nextReminderProvider).asData?.value;
-
-    final holdingOntoCards = <Widget>[
-      for (final goal in goals)
-        _MemoryCard(
-          icon: Icons.flag_outlined,
-          title: goal.title ?? 'Goal',
-          detail: goal.content,
-        ),
-      if (reminder != null)
-        _MemoryCard(
-          icon: Icons.favorite_border_rounded,
-          title: 'A gentle reminder',
-          detail: reminder.title,
-        ),
-    ];
+    final goals = ref.watch(goalProgressProvider).asData?.value ?? const [];
+    final specialDates = ref.watch(specialDatesProvider).asData?.value ?? const [];
+    final goalsWithSteps = goals.where((goal) => goal.hasSteps).toList();
 
     return Scaffold(
       body: AppBackdrop(
@@ -190,17 +177,56 @@ class HomeScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: AppSpacing.xxl),
                 _CheckInCard(onTap: () => _openCarely(context)),
+
+                // 1. Goals — what they have told Carely they are working on.
                 const SizedBox(height: AppSpacing.xxl),
-                Text('Things I’m holding onto', style: texts.titleLarge),
+                Text('Goals', style: texts.titleLarge),
                 const SizedBox(height: AppSpacing.md),
-                if (holdingOntoCards.isNotEmpty)
-                  for (var i = 0; i < holdingOntoCards.length; i++) ...[
-                    holdingOntoCards[i],
-                    if (i != holdingOntoCards.length - 1)
-                      const SizedBox(height: AppSpacing.sm),
+                if (goals.isNotEmpty)
+                  for (var i = 0; i < goals.length; i++) ...[
+                    _MemoryCard(
+                      icon: Icons.flag_outlined,
+                      title: goals[i].title,
+                      detail: goals[i].content,
+                    ),
+                    if (i != goals.length - 1) const SizedBox(height: AppSpacing.sm),
                   ]
                 else
                   _GoalsEmptyState(onTap: () => _openCarely(context)),
+
+                // 2. Progress — how far along each goal actually is.
+                const SizedBox(height: AppSpacing.xxl),
+                Text('Progress', style: texts.titleLarge),
+                const SizedBox(height: AppSpacing.md),
+                if (goalsWithSteps.isNotEmpty)
+                  for (var i = 0; i < goalsWithSteps.length; i++) ...[
+                    _ProgressCard(goal: goalsWithSteps[i]),
+                    if (i != goalsWithSteps.length - 1)
+                      const SizedBox(height: AppSpacing.sm),
+                  ]
+                else
+                  const _ProgressEmptyState(),
+
+                // 3. Special dates — highlighted, not buried in the rest.
+                if (specialDates.isNotEmpty) ...[
+                  const SizedBox(height: AppSpacing.xxl),
+                  Text('Special dates', style: texts.titleLarge),
+                  const SizedBox(height: AppSpacing.md),
+                  for (var i = 0; i < specialDates.length; i++) ...[
+                    _HighlightCard(
+                      icon: (specialDates[i].title ?? '').toLowerCase().contains(
+                            'birth',
+                          )
+                          ? Icons.cake_outlined
+                          : Icons.favorite_rounded,
+                      title: specialDates[i].title ?? 'Special date',
+                      detail: specialDates[i].content,
+                    ),
+                    if (i != specialDates.length - 1)
+                      const SizedBox(height: AppSpacing.sm),
+                  ],
+                ],
+
                 const SizedBox(height: AppSpacing.xxl),
                 Text('A small place to start', style: texts.titleLarge),
                 const SizedBox(height: AppSpacing.md),
@@ -343,6 +369,143 @@ class _GoalsEmptyState extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _ProgressCard extends StatelessWidget {
+  const _ProgressCard({required this.goal});
+
+  final GoalProgress goal;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final fraction = goal.totalSteps == 0
+        ? 0.0
+        : goal.completedSteps / goal.totalSteps;
+
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: palette.surface,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: palette.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            goal.title,
+            style: context.texts.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(AppRadius.pill),
+            child: LinearProgressIndicator(
+              value: fraction,
+              minHeight: 6,
+              backgroundColor: palette.surfaceMuted,
+              valueColor: AlwaysStoppedAnimation(palette.accent),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            '${goal.completedSteps} of ${goal.totalSteps} '
+            '${goal.totalSteps == 1 ? 'step' : 'steps'}',
+            style: context.texts.bodySmall,
+          ),
+          if (goal.nextStep != null) ...[
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              'Next: ${goal.nextStep}',
+              style: context.texts.bodyMedium?.copyWith(
+                fontStyle: FontStyle.italic,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ProgressEmptyState extends StatelessWidget {
+  const _ProgressEmptyState();
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: palette.surfaceMuted,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+      ),
+      child: Text(
+        'No progress tracked yet. As you check in on a goal, I will keep '
+        'count here.',
+        style: context.texts.bodyMedium?.copyWith(color: palette.muted),
+      ),
+    );
+  }
+}
+
+class _HighlightCard extends StatelessWidget {
+  const _HighlightCard({
+    required this.icon,
+    required this.title,
+    required this.detail,
+  });
+
+  final IconData icon;
+  final String title;
+  final String detail;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: palette.accent.withValues(alpha: .08),
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: palette.accent.withValues(alpha: .4)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(9),
+            decoration: BoxDecoration(
+              color: palette.accent.withValues(alpha: .18),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, color: palette.accent, size: 19),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: context.texts.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: palette.accent,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(detail, style: context.texts.bodySmall),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
