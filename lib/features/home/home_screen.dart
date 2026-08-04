@@ -11,6 +11,9 @@ import '../../core/widgets/progress_ring.dart';
 import '../goals/goal_provider.dart';
 import '../goals/models/goal_progress.dart';
 import '../memory/memory_provider.dart';
+import '../mood/models/mood_entry.dart';
+import '../mood/mood_provider.dart';
+import '../mood/mood_utils.dart';
 
 /// Shown in place of a goal card when there is nothing pinned yet — picks a
 /// different line each day rather than always leading with the same one.
@@ -117,6 +120,7 @@ class HomeScreen extends ConsumerWidget {
         ref.watch(specialDatesProvider).asData?.value ?? const [];
     final fondMemories =
         ref.watch(fondMemoriesProvider).asData?.value ?? const [];
+    final moodEntries = ref.watch(moodCheckInsProvider).asData?.value;
     final goalsWithSteps = goals.where((goal) => goal.hasSteps).toList();
 
     return Scaffold(
@@ -170,6 +174,16 @@ class HomeScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: AppSpacing.xxl),
                 _CheckInCard(onTap: () => _openCarely(context)),
+
+                // 0. Mood — a real, backed daily pulse, not a decoration.
+                const SizedBox(height: AppSpacing.xxl),
+                Text('Mood', style: texts.titleLarge),
+                const SizedBox(height: AppSpacing.md),
+                _MoodEntryCard(entries: moodEntries),
+                const SizedBox(height: AppSpacing.sm),
+                _QuickCheckInRow(
+                  onTap: () => Navigator.pushNamed(context, '/check-in'),
+                ),
 
                 // 1. Goals — what they have told Carely they are working on.
                 const SizedBox(height: AppSpacing.xxl),
@@ -344,6 +358,118 @@ class _CheckInCard extends StatelessWidget {
                 ],
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A real summary of logged moods — the latest label and the current
+/// streak, both computed from actual check-ins — or a prompt to log the
+/// first one. Always taps through to the full [MoodScreen].
+class _MoodEntryCard extends StatelessWidget {
+  const _MoodEntryCard({required this.entries});
+
+  /// Null while still loading or on error; empty once loaded with nothing
+  /// logged yet.
+  final List<MoodEntry>? entries;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+    final list = entries;
+
+    if (list == null || list.isEmpty) {
+      return HoverLift(
+        onTap: () => Navigator.pushNamed(context, '/mood'),
+        borderRadius: AppRadius.md,
+        semanticLabel: 'Track your mood',
+        child: Container(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          decoration: BoxDecoration(
+            color: palette.surface,
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            border: Border.all(color: palette.violet.withValues(alpha: .3)),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(9),
+                decoration: BoxDecoration(
+                  color: palette.violet.withValues(alpha: .14),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.favorite_border_rounded,
+                  color: palette.violet,
+                  size: 19,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Text(
+                  'A quick log of how you have been feeling — tap to start.',
+                  style: context.texts.bodyMedium?.copyWith(
+                    color: palette.heading,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final latest = sortedMoodDescending(list).first;
+    final streak = currentMoodStreak(list);
+
+    return HoverLift(
+      onTap: () => Navigator.pushNamed(context, '/mood'),
+      borderRadius: AppRadius.md,
+      semanticLabel: 'Mood: ${latest.label ?? 'logged'}. See your trend.',
+      child: Container(
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        decoration: BoxDecoration(
+          color: palette.surface,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          border: Border.all(color: palette.border),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(9),
+              decoration: BoxDecoration(
+                color: palette.violet.withValues(alpha: .14),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.favorite_rounded,
+                color: palette.violet,
+                size: 19,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Last logged: ${latest.label ?? 'a mood'}',
+                    style: context.texts.titleMedium,
+                  ),
+                  if (streak > 0) ...[
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      '$streak day${streak == 1 ? '' : 's'} in a row',
+                      style: context.texts.bodySmall,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            Icon(Icons.arrow_forward_rounded, color: palette.violet, size: 20),
           ],
         ),
       ),
@@ -610,6 +736,49 @@ class _MemoryCard extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _QuickCheckInRow extends StatelessWidget {
+  const _QuickCheckInRow({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+
+    return HoverLift(
+      onTap: onTap,
+      semanticLabel: 'Quick energy check-in',
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.md,
+        ),
+        decoration: BoxDecoration(
+          color: palette.surfaceMuted,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.bolt_rounded, color: palette.indigo, size: 18),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Text(
+                'Quick energy check-in',
+                style: context.texts.bodyMedium,
+              ),
+            ),
+            Icon(
+              Icons.arrow_forward_rounded,
+              color: palette.indigo,
+              size: 18,
+            ),
+          ],
+        ),
       ),
     );
   }

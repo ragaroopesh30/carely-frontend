@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:carely/features/auth/login/login_screen.dart';
 import 'package:carely/features/auth/onboarding/onboarding_screen.dart';
 import 'package:carely/features/auth/register/register_screen.dart';
+import 'package:carely/features/checkin/checkin_screen.dart';
 import 'package:carely/features/chat/chat_screen.dart';
 import 'package:carely/features/home/home_screen.dart';
+import 'package:carely/features/mood/mood_screen.dart';
 
 class AppRouter {
   static Route<dynamic> generateRoute(RouteSettings settings) {
@@ -23,6 +25,12 @@ class AppRouter {
 
       case '/chat':
         return MaterialPageRoute(builder: (_) => const ChatScreen());
+
+      case '/mood':
+        return MaterialPageRoute(builder: (_) => const MoodScreen());
+
+      case '/check-in':
+        return MaterialPageRoute(builder: (_) => const CheckInScreen());
 
       default:
         return MaterialPageRoute(
