@@ -257,8 +257,16 @@ class HomeScreen extends ConsumerWidget {
                 const SizedBox(height: AppSpacing.md),
                 _WriteRow(onTap: () => _openCarely(context)),
                 const SizedBox(height: AppSpacing.sm),
-                _JournalRow(
+                _NavRow(
+                  icon: Icons.menu_book_outlined,
+                  label: 'Open your journal',
                   onTap: () => Navigator.pushNamed(context, '/journal'),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                _NavRow(
+                  icon: Icons.insights_rounded,
+                  label: 'See your weekly insight',
+                  onTap: () => Navigator.pushNamed(context, '/insights'),
                 ),
               ],
             ),
@@ -830,9 +838,15 @@ class _WriteRow extends StatelessWidget {
   }
 }
 
-class _JournalRow extends StatelessWidget {
-  const _JournalRow({required this.onTap});
+class _NavRow extends StatelessWidget {
+  const _NavRow({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
 
+  final IconData icon;
+  final String label;
   final VoidCallback onTap;
 
   @override
@@ -841,7 +855,7 @@ class _JournalRow extends StatelessWidget {
 
     return HoverLift(
       onTap: onTap,
-      semanticLabel: 'Open your journal',
+      semanticLabel: label,
       child: Container(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.lg,
@@ -854,11 +868,9 @@ class _JournalRow extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(Icons.menu_book_outlined, color: palette.accent, size: 20),
+            Icon(icon, color: palette.accent, size: 20),
             const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: Text('Open your journal', style: context.texts.titleMedium),
-            ),
+            Expanded(child: Text(label, style: context.texts.titleMedium)),
             Icon(Icons.arrow_forward_rounded, color: palette.accent, size: 20),
           ],
         ),

@@ -6,6 +6,7 @@ import 'package:carely/features/auth/register/register_screen.dart';
 import 'package:carely/features/checkin/checkin_screen.dart';
 import 'package:carely/features/chat/chat_screen.dart';
 import 'package:carely/features/home/home_screen.dart';
+import 'package:carely/features/insights/insights_screen.dart';
 import 'package:carely/features/journal/journal_screen.dart';
 import 'package:carely/features/mood/mood_screen.dart';
 
@@ -35,6 +36,9 @@ class AppRouter {
 
       case '/journal':
         return MaterialPageRoute(builder: (_) => const JournalScreen());
+
+      case '/insights':
+        return MaterialPageRoute(builder: (_) => const InsightsScreen());
 
       default:
         return MaterialPageRoute(
