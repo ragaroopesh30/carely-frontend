@@ -256,6 +256,10 @@ class HomeScreen extends ConsumerWidget {
                 Text('A small place to start', style: texts.titleLarge),
                 const SizedBox(height: AppSpacing.md),
                 _WriteRow(onTap: () => _openCarely(context)),
+                const SizedBox(height: AppSpacing.sm),
+                _JournalRow(
+                  onTap: () => Navigator.pushNamed(context, '/journal'),
+                ),
               ],
             ),
           ),
@@ -817,6 +821,43 @@ class _WriteRow extends StatelessWidget {
                 'Write what is on your mind',
                 style: context.texts.titleMedium,
               ),
+            ),
+            Icon(Icons.arrow_forward_rounded, color: palette.accent, size: 20),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _JournalRow extends StatelessWidget {
+  const _JournalRow({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+
+    return HoverLift(
+      onTap: onTap,
+      semanticLabel: 'Open your journal',
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.lg,
+        ),
+        decoration: BoxDecoration(
+          color: palette.surface,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          border: Border.all(color: palette.border),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.menu_book_outlined, color: palette.accent, size: 20),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Text('Open your journal', style: context.texts.titleMedium),
             ),
             Icon(Icons.arrow_forward_rounded, color: palette.accent, size: 20),
           ],
