@@ -9,6 +9,7 @@ import 'package:carely/features/home/home_screen.dart';
 import 'package:carely/features/insights/insights_screen.dart';
 import 'package:carely/features/journal/journal_screen.dart';
 import 'package:carely/features/mood/mood_screen.dart';
+import 'package:carely/features/relationships/relationship_screen.dart';
 
 class AppRouter {
   static Route<dynamic> generateRoute(RouteSettings settings) {
@@ -39,6 +40,9 @@ class AppRouter {
 
       case '/insights':
         return MaterialPageRoute(builder: (_) => const InsightsScreen());
+
+      case '/relationships':
+        return MaterialPageRoute(builder: (_) => const RelationshipScreen());
 
       default:
         return MaterialPageRoute(

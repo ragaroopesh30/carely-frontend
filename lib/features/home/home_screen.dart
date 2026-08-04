@@ -268,6 +268,12 @@ class HomeScreen extends ConsumerWidget {
                   label: 'See your weekly insight',
                   onTap: () => Navigator.pushNamed(context, '/insights'),
                 ),
+                const SizedBox(height: AppSpacing.sm),
+                _NavRow(
+                  icon: Icons.favorite_border_rounded,
+                  label: 'Relationship advice',
+                  onTap: () => Navigator.pushNamed(context, '/relationships'),
+                ),
               ],
             ),
           ),
