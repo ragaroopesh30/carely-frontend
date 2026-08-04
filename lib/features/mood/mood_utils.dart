@@ -53,3 +53,37 @@ int currentMoodStreak(List<MoodEntry> entries) {
 List<MoodEntry> sortedMoodDescending(List<MoodEntry> entries) {
   return [...entries]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 }
+
+enum MoodTrend { calmer, rougher, steady }
+
+/// Compares this week's average score to the previous week's — same
+/// fixed-threshold heuristic the backend uses for the relationship trend,
+/// just computed here since the raw entries are already on the client.
+/// Returns null when either week has no check-ins at all, rather than
+/// guessing at a trend with nothing to compare.
+MoodTrend? moodTrend(List<MoodEntry> entries, {DateTime? now}) {
+  final today = now ?? DateTime.now();
+  final weekStart = today.subtract(const Duration(days: 7));
+  final priorWeekStart = today.subtract(const Duration(days: 14));
+
+  final thisWeek = entries.where((entry) => entry.createdAt.isAfter(weekStart));
+  final priorWeek = entries.where(
+    (entry) =>
+        entry.createdAt.isAfter(priorWeekStart) &&
+        !entry.createdAt.isAfter(weekStart),
+  );
+
+  if (thisWeek.isEmpty || priorWeek.isEmpty) return null;
+
+  final thisAverage =
+      thisWeek.map((entry) => entry.score).reduce((a, b) => a + b) /
+      thisWeek.length;
+  final priorAverage =
+      priorWeek.map((entry) => entry.score).reduce((a, b) => a + b) /
+      priorWeek.length;
+
+  const threshold = 1.0;
+  if (thisAverage - priorAverage >= threshold) return MoodTrend.calmer;
+  if (priorAverage - thisAverage >= threshold) return MoodTrend.rougher;
+  return MoodTrend.steady;
+}

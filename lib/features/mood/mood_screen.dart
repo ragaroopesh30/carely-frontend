@@ -150,12 +150,11 @@ class _MoodScreenState extends ConsumerState<MoodScreen> {
                   ),
                 ],
                 const SizedBox(height: AppSpacing.xxl),
-                Text('This week', style: texts.titleLarge),
-                const SizedBox(height: AppSpacing.md),
                 entriesAsync.when(
                   data: (entries) {
                     final byDay = lastMoodPerDay(entries);
                     final streak = currentMoodStreak(entries);
+                    final trend = moodTrend(entries);
                     final recent = sortedMoodDescending(
                       entries,
                     ).take(8).toList();
@@ -163,6 +162,15 @@ class _MoodScreenState extends ConsumerState<MoodScreen> {
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text('This week', style: texts.titleLarge),
+                            ),
+                            if (trend != null) _TrendBadge(trend: trend),
+                          ],
+                        ),
+                        const SizedBox(height: AppSpacing.md),
                         Container(
                           padding: const EdgeInsets.all(AppSpacing.lg),
                           decoration: BoxDecoration(
@@ -213,6 +221,39 @@ class _MoodScreenState extends ConsumerState<MoodScreen> {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TrendBadge extends StatelessWidget {
+  const _TrendBadge({required this.trend});
+
+  final MoodTrend trend;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = context.palette;
+
+    final (label, color) = switch (trend) {
+      MoodTrend.calmer => ('Trending calmer', palette.violet),
+      MoodTrend.rougher => ('A harder week', palette.warning),
+      MoodTrend.steady => ('Holding steady', palette.muted),
+    };
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: .16),
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+      ),
+      child: Text(
+        label,
+        style: context.texts.bodySmall?.copyWith(
+          color: color,
+          fontWeight: FontWeight.w700,
+          fontSize: 11.5,
         ),
       ),
     );
