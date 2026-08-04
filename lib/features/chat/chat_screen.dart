@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/theme.dart';
 import '../../core/widgets/app_backdrop.dart';
+import '../../core/widgets/brand_avatar.dart';
+import '../../core/widgets/glass_surface.dart';
 import 'chat_provider.dart';
 import 'chat_state.dart';
 import 'models/companion_interaction.dart';
@@ -67,7 +69,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             child: Column(
               children: [
                 const _ChatHeader(),
-                const Divider(),
                 Expanded(
                   child: ListView(
                     controller: _scrollController,
@@ -128,9 +129,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                       if (state.hasFailure)
                         _FailureNotice(
                           failure: state.failure!,
-                          onRetry: () => ref
-                              .read(chatControllerProvider.notifier)
-                              .retry(),
+                          onRetry: () =>
+                              ref.read(chatControllerProvider.notifier).retry(),
                           onSignIn: () =>
                               Navigator.pushNamed(context, '/login'),
                         ),
@@ -151,36 +151,45 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   }
 }
 
+/// Floats a frosted-glass strip over the transcript — the "floating AI
+/// avatar" chrome, always identifiable, never opaque enough to feel heavy.
 class _ChatHeader extends StatelessWidget {
   const _ChatHeader();
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.xs,
-        AppSpacing.sm,
-        AppSpacing.xl,
-        AppSpacing.md,
-      ),
-      child: Row(
-        children: [
-          IconButton(
-            onPressed: () => Navigator.maybePop(context),
-            tooltip: 'Back',
-            icon: const Icon(Icons.arrow_back_rounded),
-            color: context.palette.heading,
-          ),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Carely', style: context.texts.titleLarge),
-                Text('with you tonight', style: context.texts.bodySmall),
-              ],
+    final palette = context.palette;
+
+    return GlassSurface(
+      border: Border(bottom: BorderSide(color: palette.border)),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.xs,
+          AppSpacing.sm,
+          AppSpacing.xl,
+          AppSpacing.md,
+        ),
+        child: Row(
+          children: [
+            IconButton(
+              onPressed: () => Navigator.maybePop(context),
+              tooltip: 'Back',
+              icon: const Icon(Icons.arrow_back_rounded),
+              color: palette.heading,
             ),
-          ),
-        ],
+            const BrandAvatar.carely(size: 34),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Carely', style: context.texts.titleLarge),
+                  Text('with you tonight', style: context.texts.bodySmall),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -390,11 +399,7 @@ class _SafetyBanner extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
-            Icons.favorite_rounded,
-            color: AppColors.danger,
-            size: 20,
-          ),
+          const Icon(Icons.favorite_rounded, color: AppColors.danger, size: 20),
           const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Text(

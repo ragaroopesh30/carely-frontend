@@ -1,17 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme.dart';
+import '../../../../core/widgets/gradient_button.dart';
 
 /// Email + password fields with validation and keyboard-driven submit.
 ///
 /// Purely presentational: it validates shape, not credentials, and hands the
 /// trimmed values back to the caller.
 class LoginForm extends StatefulWidget {
-  const LoginForm({
-    super.key,
-    required this.isLoading,
-    required this.onSubmit,
-  });
+  const LoginForm({super.key, required this.isLoading, required this.onSubmit});
 
   final bool isLoading;
   final void Function({required String email, required String password})
@@ -86,7 +83,7 @@ class _LoginFormState extends State<LoginForm> {
               prefixIcon: Icon(
                 Icons.alternate_email_rounded,
                 size: 20,
-                color: palette.muted,
+                color: palette.accent,
               ),
             ),
           ),
@@ -106,7 +103,7 @@ class _LoginFormState extends State<LoginForm> {
               prefixIcon: Icon(
                 Icons.lock_outline_rounded,
                 size: 20,
-                color: palette.muted,
+                color: palette.accent,
               ),
               suffixIcon: IconButton(
                 onPressed: () =>
@@ -123,15 +120,15 @@ class _LoginFormState extends State<LoginForm> {
             ),
           ),
           const SizedBox(height: AppSpacing.xxl),
-          ElevatedButton(
+          GradientButton(
             onPressed: widget.isLoading ? null : _submit,
             child: widget.isLoading
-                ? SizedBox(
+                ? const SizedBox(
                     width: 22,
                     height: 22,
                     child: CircularProgressIndicator(
                       strokeWidth: 2.2,
-                      color: palette.onAccent,
+                      color: Colors.white,
                     ),
                   )
                 : const Text('Sign in'),

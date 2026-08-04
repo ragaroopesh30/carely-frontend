@@ -30,10 +30,7 @@ class RegisterController extends StateNotifier<RegisterState> {
 
       return response;
     } catch (e) {
-      state = state.copyWith(
-        isLoading: false,
-        error: e.toString(),
-      );
+      state = state.copyWith(isLoading: false, error: e.toString());
 
       return null;
     }

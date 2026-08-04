@@ -44,7 +44,10 @@ class CompanionInteraction {
         json["next_action"] as Map<String, dynamic>,
       ),
       actions: (json["actions"] as List<dynamic>)
-          .map((action) => CompanionAction.fromJson(action as Map<String, dynamic>))
+          .map(
+            (action) =>
+                CompanionAction.fromJson(action as Map<String, dynamic>),
+          )
           .toList(),
       checkInPrompt: json["check_in_prompt"] as String?,
       moodCheckInPrompt: json["mood_check_in_prompt"] as String?,

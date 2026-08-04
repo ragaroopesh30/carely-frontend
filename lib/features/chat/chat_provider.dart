@@ -7,9 +7,8 @@ final chatRepositoryProvider = Provider<ChatRepository>((ref) {
   return ChatRepository();
 });
 
-final chatControllerProvider =
-    StateNotifierProvider<ChatController, ChatState>((ref) {
-  return ChatController(
-    ref.read(chatRepositoryProvider),
-  );
-});
+final chatControllerProvider = StateNotifierProvider<ChatController, ChatState>(
+  (ref) {
+    return ChatController(ref.read(chatRepositoryProvider));
+  },
+);

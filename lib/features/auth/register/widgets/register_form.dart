@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme.dart';
+import '../../../../core/widgets/gradient_button.dart';
 
 /// Name + email + password fields with validation and keyboard-driven submit.
 ///
@@ -108,7 +109,7 @@ class _RegisterFormState extends State<RegisterForm> {
               prefixIcon: Icon(
                 Icons.person_outline_rounded,
                 size: 20,
-                color: palette.muted,
+                color: palette.accent,
               ),
             ),
           ),
@@ -128,7 +129,7 @@ class _RegisterFormState extends State<RegisterForm> {
               prefixIcon: Icon(
                 Icons.alternate_email_rounded,
                 size: 20,
-                color: palette.muted,
+                color: palette.accent,
               ),
             ),
           ),
@@ -149,7 +150,7 @@ class _RegisterFormState extends State<RegisterForm> {
               prefixIcon: Icon(
                 Icons.lock_outline_rounded,
                 size: 20,
-                color: palette.muted,
+                color: palette.accent,
               ),
               suffixIcon: IconButton(
                 onPressed: () =>
@@ -166,15 +167,15 @@ class _RegisterFormState extends State<RegisterForm> {
             ),
           ),
           const SizedBox(height: AppSpacing.xxl),
-          ElevatedButton(
+          GradientButton(
             onPressed: widget.isLoading ? null : _submit,
             child: widget.isLoading
-                ? SizedBox(
+                ? const SizedBox(
                     width: 22,
                     height: 22,
                     child: CircularProgressIndicator(
                       strokeWidth: 2.2,
-                      color: palette.onAccent,
+                      color: Colors.white,
                     ),
                   )
                 : const Text('Create account'),

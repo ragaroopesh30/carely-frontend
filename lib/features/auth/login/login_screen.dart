@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/widgets/app_backdrop.dart';
+import '../../../core/widgets/brand_mark.dart';
 import 'login_provider.dart';
 import 'widgets/login_form.dart';
 
@@ -66,62 +67,97 @@ class LoginScreen extends ConsumerWidget {
         child: SafeArea(
           child: PageWidth(
             maxWidth: 440,
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.xxl,
-                AppSpacing.sm,
-                AppSpacing.xxl,
-                AppSpacing.xxl,
-              ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxl),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (Navigator.canPop(context))
-                    IconButton(
-                      onPressed: isLoading ? null : () => Navigator.pop(context),
-                      tooltip: 'Back',
-                      icon: const Icon(Icons.arrow_back_rounded),
-                      color: palette.heading,
-                    )
-                  else
-                    const SizedBox(height: kToolbarHeight),
-                  const SizedBox(height: AppSpacing.xl),
-                  _WelcomeMark(palette: palette),
-                  const SizedBox(height: AppSpacing.xxl),
-                  Text('Welcome back', style: context.texts.headlineLarge),
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(
-                    'Pick up wherever you left off. Carely still remembers.',
-                    style: context.texts.bodyLarge,
+                  SizedBox(
+                    height: kToolbarHeight,
+                    child: Navigator.canPop(context)
+                        ? Align(
+                            alignment: Alignment.centerLeft,
+                            child: IconButton(
+                              onPressed: isLoading
+                                  ? null
+                                  : () => Navigator.pop(context),
+                              tooltip: 'Back',
+                              icon: const Icon(Icons.arrow_back_rounded),
+                              color: palette.heading,
+                            ),
+                          )
+                        : null,
                   ),
-                  const SizedBox(height: AppSpacing.xxxl),
-                  // AutofillGroup lets password managers fill both fields.
-                  AutofillGroup(
-                    child: LoginForm(
-                      isLoading: isLoading,
-                      onSubmit: ({required email, required password}) => _login(
-                        context,
-                        ref,
-                        email: email,
-                        password: password,
+                  // Centers the form in the remaining space on tall screens
+                  // instead of pinning it to the top and leaving a void below.
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder: (context, constraints) => SingleChildScrollView(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: AppSpacing.lg,
+                        ),
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minHeight: constraints.maxHeight,
+                          ),
+                          child: Center(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const BrandMark(size: 56),
+                                const SizedBox(height: AppSpacing.xxl),
+                                Text(
+                                  'Welcome back',
+                                  style: context.texts.headlineLarge,
+                                ),
+                                const SizedBox(height: AppSpacing.sm),
+                                Text(
+                                  'Pick up wherever you left off. Carely '
+                                  'still remembers.',
+                                  style: context.texts.bodyLarge,
+                                ),
+                                const SizedBox(height: AppSpacing.xxxl),
+                                // AutofillGroup lets password managers fill
+                                // both fields.
+                                AutofillGroup(
+                                  child: LoginForm(
+                                    isLoading: isLoading,
+                                    onSubmit:
+                                        ({required email, required password}) =>
+                                            _login(
+                                              context,
+                                              ref,
+                                              email: email,
+                                              password: password,
+                                            ),
+                                  ),
+                                ),
+                                const SizedBox(height: AppSpacing.xxl),
+                                Center(
+                                  child: TextButton(
+                                    onPressed: isLoading
+                                        ? null
+                                        : () => Navigator.pushReplacementNamed(
+                                            context,
+                                            '/register',
+                                          ),
+                                    child: const Text(
+                                      'New here? Create an account',
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: AppSpacing.sm),
+                                Center(
+                                  child: Text(
+                                    'Your conversations stay yours.',
+                                    style: context.texts.bodySmall,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.xxl),
-                  Center(
-                    child: TextButton(
-                      onPressed: isLoading
-                          ? null
-                          : () =>
-                                Navigator.pushReplacementNamed(context, '/register'),
-                      child: const Text('New here? Create an account'),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  Center(
-                    child: Text(
-                      'Your conversations stay yours.',
-                      style: context.texts.bodySmall,
                     ),
                   ),
                 ],
@@ -130,28 +166,6 @@ class LoginScreen extends ConsumerWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// A small, still mark that echoes the onboarding brand icon — a familiar
-/// face rather than a bare form when you arrive to sign in.
-class _WelcomeMark extends StatelessWidget {
-  const _WelcomeMark({required this.palette});
-
-  final AppPalette palette;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 56,
-      height: 56,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: palette.accent.withValues(alpha: .16),
-        border: Border.all(color: palette.accent.withValues(alpha: .35)),
-      ),
-      child: Icon(Icons.spa_rounded, size: 26, color: palette.accent),
     );
   }
 }

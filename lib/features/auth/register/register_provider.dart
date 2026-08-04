@@ -6,7 +6,5 @@ import 'register_state.dart';
 
 final registerControllerProvider =
     StateNotifierProvider<RegisterController, RegisterState>((ref) {
-  return RegisterController(
-    ref.read(authRepositoryProvider),
-  );
-});
+      return RegisterController(ref.read(authRepositoryProvider));
+    });

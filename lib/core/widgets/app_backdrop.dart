@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme.dart';
 
-/// The quiet backdrop every Carely screen sits on: a single, static gradient
-/// that reads as depth rather than motion — no drifting or looping here, so
-/// the room feels settled instead of restless.
+/// The quiet backdrop every Carely screen sits on: the page ground plus two
+/// soft, static washes of violet and teal in opposite corners — just enough
+/// of the brand gradient to feel alive without ever drifting or looping.
 class AppBackdrop extends StatelessWidget {
   const AppBackdrop({super.key, required this.child});
 
@@ -13,17 +13,43 @@ class AppBackdrop extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
+    final washAlpha = context.isDark ? .16 : .10;
 
     return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [palette.background, palette.surface, palette.background],
-          stops: const [0, 0.55, 1],
-        ),
+      decoration: BoxDecoration(color: palette.background),
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  center: const Alignment(1.1, -1.05),
+                  radius: 1.1,
+                  colors: [
+                    palette.violet.withValues(alpha: washAlpha),
+                    palette.violet.withValues(alpha: 0),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  center: const Alignment(-1.1, 1.15),
+                  radius: 1.1,
+                  colors: [
+                    palette.teal.withValues(alpha: washAlpha),
+                    palette.teal.withValues(alpha: 0),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          child,
+        ],
       ),
-      child: child,
     );
   }
 }

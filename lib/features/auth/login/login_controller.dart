@@ -18,20 +18,14 @@ class LoginController extends StateNotifier<LoginState> {
 
     try {
       final response = await _repository.login(
-        LoginRequest(
-          email: email,
-          password: password,
-        ),
+        LoginRequest(email: email, password: password),
       );
 
       state = state.copyWith(isLoading: false);
 
       return response;
     } catch (e) {
-      state = state.copyWith(
-        isLoading: false,
-        error: e.toString(),
-      );
+      state = state.copyWith(isLoading: false, error: e.toString());
 
       return null;
     }

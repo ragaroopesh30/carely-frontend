@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/widgets/app_backdrop.dart';
+import '../../../core/widgets/brand_mark.dart';
 import 'register_provider.dart';
 import 'widgets/register_form.dart';
 
@@ -27,7 +28,9 @@ class RegisterScreen extends ConsumerWidget {
 
     if (response != null) {
       messenger.showSnackBar(
-        SnackBar(content: Text('Glad you are here, ${response.user.displayName}.')),
+        SnackBar(
+          content: Text('Glad you are here, ${response.user.displayName}.'),
+        ),
       );
       Navigator.pushNamedAndRemoveUntil(context, '/home', (route) => false);
       return;
@@ -70,55 +73,94 @@ class RegisterScreen extends ConsumerWidget {
         child: SafeArea(
           child: PageWidth(
             maxWidth: 440,
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.xxl,
-                AppSpacing.sm,
-                AppSpacing.xxl,
-                AppSpacing.xxl,
-              ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxl),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (Navigator.canPop(context))
-                    IconButton(
-                      onPressed: isLoading ? null : () => Navigator.pop(context),
-                      tooltip: 'Back',
-                      icon: const Icon(Icons.arrow_back_rounded),
-                      color: palette.heading,
-                    )
-                  else
-                    const SizedBox(height: kToolbarHeight),
-                  const SizedBox(height: AppSpacing.xl),
-                  Text('Create your space', style: context.texts.headlineLarge),
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(
-                    'A few details, and Carely will start remembering.',
-                    style: context.texts.bodyLarge,
+                  SizedBox(
+                    height: kToolbarHeight,
+                    child: Navigator.canPop(context)
+                        ? Align(
+                            alignment: Alignment.centerLeft,
+                            child: IconButton(
+                              onPressed: isLoading
+                                  ? null
+                                  : () => Navigator.pop(context),
+                              tooltip: 'Back',
+                              icon: const Icon(Icons.arrow_back_rounded),
+                              color: palette.heading,
+                            ),
+                          )
+                        : null,
                   ),
-                  const SizedBox(height: AppSpacing.xxxl),
-                  // AutofillGroup lets password managers offer to save this.
-                  AutofillGroup(
-                    child: RegisterForm(
-                      isLoading: isLoading,
-                      onSubmit:
-                          ({required email, required password, displayName}) =>
-                              _register(
-                                context,
-                                ref,
-                                email: email,
-                                password: password,
-                                displayName: displayName,
-                              ),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.xxl),
-                  Center(
-                    child: TextButton(
-                      onPressed: isLoading
-                          ? null
-                          : () => Navigator.pushReplacementNamed(context, '/login'),
-                      child: const Text('Already have an account? Sign in'),
+                  // Centers the form in the remaining space on tall screens
+                  // instead of pinning it to the top and leaving a void below.
+                  Expanded(
+                    child: LayoutBuilder(
+                      builder: (context, constraints) => SingleChildScrollView(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: AppSpacing.lg,
+                        ),
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minHeight: constraints.maxHeight,
+                          ),
+                          child: Center(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const BrandMark(size: 56),
+                                const SizedBox(height: AppSpacing.xxl),
+                                Text(
+                                  'Create your space',
+                                  style: context.texts.headlineLarge,
+                                ),
+                                const SizedBox(height: AppSpacing.sm),
+                                Text(
+                                  'A few details, and Carely will start '
+                                  'remembering.',
+                                  style: context.texts.bodyLarge,
+                                ),
+                                const SizedBox(height: AppSpacing.xxxl),
+                                // AutofillGroup lets password managers offer
+                                // to save this.
+                                AutofillGroup(
+                                  child: RegisterForm(
+                                    isLoading: isLoading,
+                                    onSubmit:
+                                        ({
+                                          required email,
+                                          required password,
+                                          displayName,
+                                        }) => _register(
+                                          context,
+                                          ref,
+                                          email: email,
+                                          password: password,
+                                          displayName: displayName,
+                                        ),
+                                  ),
+                                ),
+                                const SizedBox(height: AppSpacing.xxl),
+                                Center(
+                                  child: TextButton(
+                                    onPressed: isLoading
+                                        ? null
+                                        : () => Navigator.pushReplacementNamed(
+                                            context,
+                                            '/login',
+                                          ),
+                                    child: const Text(
+                                      'Already have an account? Sign in',
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ],

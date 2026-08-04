@@ -35,7 +35,7 @@ class _HoverLiftState extends State<HoverLift> {
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(widget.borderRadius);
-    final shadowColor = context.isDark ? Colors.black : AppColors.ivoryHeading;
+    final shadowColor = context.isDark ? Colors.black : context.palette.indigo;
 
     Widget content = AnimatedScale(
       scale: _pressed

@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../app/theme.dart';
 import '../../../core/services/auth_service.dart';
 import '../../../core/widgets/app_backdrop.dart';
+import '../../../core/widgets/brand_mark.dart';
+import '../../../core/widgets/gradient_button.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
@@ -29,7 +31,11 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     final start = (index * 0.12).clamp(0.0, 0.8);
     final animation = CurvedAnimation(
       parent: _entrance,
-      curve: Interval(start, (start + 0.4).clamp(0.0, 1.0), curve: Curves.easeOut),
+      curve: Interval(
+        start,
+        (start + 0.4).clamp(0.0, 1.0),
+        curve: Curves.easeOut,
+      ),
     );
 
     return FadeTransition(
@@ -65,8 +71,11 @@ class _OnboardingScreenState extends State<OnboardingScreen>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Spacer(flex: 2),
-                  _stagger(0, const _BrandMark()),
+                  // Weighted 3:2 rather than 2:3 — the old split left the top
+                  // of the screen nearly empty and crowded everything else
+                  // toward the bottom edge.
+                  const Spacer(flex: 3),
+                  _stagger(0, const BrandMark(size: 80)),
                   const SizedBox(height: AppSpacing.xxl),
                   _stagger(
                     1,
@@ -81,13 +90,13 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                       style: texts.bodyLarge?.copyWith(fontSize: 17),
                     ),
                   ),
-                  const Spacer(flex: 3),
+                  const Spacer(flex: 2),
                   _stagger(
                     3,
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        ElevatedButton(
+                        GradientButton(
                           onPressed: _continue,
                           child: const Text('Begin with Carely'),
                         ),
@@ -108,46 +117,6 @@ class _OnboardingScreenState extends State<OnboardingScreen>
               ),
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// A quiet, static glow behind the brand icon — presence without motion.
-class _BrandMark extends StatelessWidget {
-  const _BrandMark();
-
-  @override
-  Widget build(BuildContext context) {
-    final accent = context.palette.accent;
-
-    return ExcludeSemantics(
-      child: SizedBox(
-        width: 104,
-        height: 104,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            Container(
-              width: 104,
-              height: 104,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: accent.withValues(alpha: .1),
-              ),
-            ),
-            Container(
-              width: 72,
-              height: 72,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: accent.withValues(alpha: .16),
-                border: Border.all(color: accent.withValues(alpha: .35)),
-              ),
-              child: Icon(Icons.spa_rounded, size: 32, color: accent),
-            ),
-          ],
         ),
       ),
     );

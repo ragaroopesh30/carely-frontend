@@ -38,8 +38,7 @@ class _MessageBubbleState extends State<MessageBubble>
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    final bubbleColor = widget.isUser ? palette.accent : palette.surfaceMuted;
-    final textColor = widget.isUser ? palette.onAccent : palette.heading;
+    final textColor = widget.isUser ? Colors.white : palette.heading;
 
     final radius = BorderRadius.circular(AppRadius.md).copyWith(
       bottomRight: Radius.circular(widget.isUser ? 4 : AppRadius.md),
@@ -49,12 +48,13 @@ class _MessageBubbleState extends State<MessageBubble>
     return FadeTransition(
       opacity: CurvedAnimation(parent: _entrance, curve: Curves.easeOut),
       child: SlideTransition(
-        position: Tween<Offset>(
-          begin: Offset(widget.isUser ? .08 : -.08, .04),
-          end: Offset.zero,
-        ).animate(
-          CurvedAnimation(parent: _entrance, curve: Curves.easeOutCubic),
-        ),
+        position:
+            Tween<Offset>(
+              begin: Offset(widget.isUser ? .08 : -.08, .04),
+              end: Offset.zero,
+            ).animate(
+              CurvedAnimation(parent: _entrance, curve: Curves.easeOutCubic),
+            ),
         child: LayoutBuilder(
           builder: (context, constraints) => Column(
             crossAxisAlignment: widget.isUser
@@ -73,7 +73,14 @@ class _MessageBubbleState extends State<MessageBubble>
                     vertical: 13,
                   ),
                   decoration: BoxDecoration(
-                    color: bubbleColor,
+                    color: widget.isUser ? null : palette.surfaceMuted,
+                    gradient: widget.isUser
+                        ? LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: palette.brandGradient,
+                          )
+                        : null,
                     borderRadius: radius,
                   ),
                   child: SelectableText(
@@ -88,7 +95,9 @@ class _MessageBubbleState extends State<MessageBubble>
               if (widget.showTimestamp) ...[
                 const SizedBox(height: AppSpacing.xs),
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.xs,
+                  ),
                   child: Text(
                     DateFormat.jm().format(widget.timestamp),
                     style: context.texts.bodySmall?.copyWith(fontSize: 11),

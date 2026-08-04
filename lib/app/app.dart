@@ -14,9 +14,9 @@ class CarelyApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
-      // "Calm Dusk" is Carely's signature look — always on, rather than left
-      // to whatever the device's system brightness happens to be set to.
-      themeMode: ThemeMode.dark,
+      // Both Ivory and Dusk are designed as equal, first-class themes, so
+      // the app follows the device's setting instead of forcing one.
+      themeMode: ThemeMode.system,
       onGenerateRoute: AppRouter.generateRoute,
       // Returning users skip the onboarding pitch and land in their space.
       initialRoute: AuthService().isSignedIn ? '/home' : '/',

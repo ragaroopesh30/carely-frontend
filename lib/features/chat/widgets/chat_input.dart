@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../app/theme.dart';
+import '../../../core/widgets/glass_surface.dart';
 
 /// Touch platforms get a soft keyboard, so autofocusing the composer would
 /// cover the conversation the moment the screen opens.
@@ -59,95 +60,102 @@ class _ChatInputState extends State<ChatInput> {
   Widget build(BuildContext context) {
     final palette = context.palette;
 
-    return Container(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        AppSpacing.sm,
-        AppSpacing.lg,
-        AppSpacing.lg,
-      ),
-      decoration: BoxDecoration(
-        color: palette.background,
-        border: Border(top: BorderSide(color: palette.border)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Expanded(
-              child: Focus(
-                onKeyEvent: _onKey,
-                child: TextField(
-                  controller: widget.controller,
-                  minLines: 1,
-                  maxLines: 5,
-                  // Stays editable while Carely replies — only the send
-                  // button waits. You can keep writing your next thought.
-                  autofocus: !_isTouchPlatform,
-                  keyboardType: TextInputType.multiline,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: InputDecoration(
-                    hintText: 'Say what is on your mind...',
-                    fillColor: palette.surface,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.lg,
-                      vertical: 14,
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.lg),
-                      borderSide: BorderSide.none,
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.lg),
-                      borderSide: BorderSide.none,
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.lg),
-                      borderSide: BorderSide(color: palette.accent, width: 1.4),
+    return GlassSurface(
+      border: Border(top: BorderSide(color: palette.border)),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          AppSpacing.sm,
+          AppSpacing.lg,
+          AppSpacing.lg,
+        ),
+        child: SafeArea(
+          top: false,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: Focus(
+                  onKeyEvent: _onKey,
+                  child: TextField(
+                    controller: widget.controller,
+                    minLines: 1,
+                    maxLines: 5,
+                    // Stays editable while Carely replies — only the send
+                    // button waits. You can keep writing your next thought.
+                    autofocus: !_isTouchPlatform,
+                    keyboardType: TextInputType.multiline,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: InputDecoration(
+                      hintText: 'Say what is on your mind...',
+                      fillColor: palette.surface,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.lg,
+                        vertical: 14,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(AppRadius.lg),
+                        borderSide: BorderSide.none,
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(AppRadius.lg),
+                        borderSide: BorderSide.none,
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(AppRadius.lg),
+                        borderSide: BorderSide(
+                          color: palette.accent,
+                          width: 1.4,
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            // Rebuilds as the user types so the button can disable itself when
-            // there is nothing to send.
-            ValueListenableBuilder<TextEditingValue>(
-              valueListenable: widget.controller,
-              builder: (context, value, _) {
-                final canSend =
-                    value.text.trim().isNotEmpty && !widget.isSending;
+              const SizedBox(width: AppSpacing.sm),
+              // Rebuilds as the user types so the button can disable itself when
+              // there is nothing to send.
+              ValueListenableBuilder<TextEditingValue>(
+                valueListenable: widget.controller,
+                builder: (context, value, _) {
+                  final canSend =
+                      value.text.trim().isNotEmpty && !widget.isSending;
 
-                return MouseRegion(
-                  cursor: canSend
-                      ? SystemMouseCursors.click
-                      : SystemMouseCursors.basic,
-                  onEnter: (_) => setState(() => _hovering = true),
-                  onExit: (_) => setState(() => _hovering = false),
-                  child: AnimatedScale(
-                    duration: AppLayout.fast,
-                    scale: _hovering && canSend ? 1.1 : 1,
-                    child: AnimatedContainer(
+                  return MouseRegion(
+                    cursor: canSend
+                        ? SystemMouseCursors.click
+                        : SystemMouseCursors.basic,
+                    onEnter: (_) => setState(() => _hovering = true),
+                    onExit: (_) => setState(() => _hovering = false),
+                    child: AnimatedScale(
                       duration: AppLayout.fast,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: !canSend
-                            ? palette.surfaceMuted
-                            : palette.accent,
-                      ),
-                      child: IconButton(
-                        onPressed: canSend ? _submit : null,
-                        tooltip: 'Send',
-                        icon: const Icon(Icons.arrow_upward_rounded),
-                        color: canSend ? palette.onAccent : palette.muted,
+                      scale: _hovering && canSend ? 1.1 : 1,
+                      child: AnimatedContainer(
+                        duration: AppLayout.fast,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: canSend ? null : palette.surfaceMuted,
+                          gradient: canSend
+                              ? LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: palette.brandGradient,
+                                )
+                              : null,
+                        ),
+                        child: IconButton(
+                          onPressed: canSend ? _submit : null,
+                          tooltip: 'Send',
+                          icon: const Icon(Icons.arrow_upward_rounded),
+                          color: canSend ? Colors.white : palette.muted,
+                        ),
                       ),
                     ),
-                  ),
-                );
-              },
-            ),
-          ],
+                  );
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );

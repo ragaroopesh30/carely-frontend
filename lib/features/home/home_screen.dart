@@ -4,7 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/theme.dart';
 import '../../core/services/auth_service.dart';
 import '../../core/widgets/app_backdrop.dart';
+import '../../core/widgets/brand_avatar.dart';
+import '../../core/widgets/habit_dot_track.dart';
 import '../../core/widgets/hover_lift.dart';
+import '../../core/widgets/progress_ring.dart';
 import '../goals/goal_provider.dart';
 import '../goals/models/goal_progress.dart';
 import '../memory/memory_provider.dart';
@@ -106,13 +109,14 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final texts = context.texts;
-    final palette = context.palette;
     final name = AuthService().getFirstName();
     // Silently empty on loading/error — a placeholder or a fetch error is
     // not something to greet someone with on the way in.
     final goals = ref.watch(goalProgressProvider).asData?.value ?? const [];
-    final specialDates = ref.watch(specialDatesProvider).asData?.value ?? const [];
-    final fondMemories = ref.watch(fondMemoriesProvider).asData?.value ?? const [];
+    final specialDates =
+        ref.watch(specialDatesProvider).asData?.value ?? const [];
+    final fondMemories =
+        ref.watch(fondMemoriesProvider).asData?.value ?? const [];
     final goalsWithSteps = goals.where((goal) => goal.hasSteps).toList();
 
     return Scaffold(
@@ -144,19 +148,7 @@ class HomeScreen extends ConsumerWidget {
                       semanticLabel: 'Your space',
                       child: Tooltip(
                         message: 'Your space',
-                        child: Container(
-                          width: 42,
-                          height: 42,
-                          decoration: BoxDecoration(
-                            color: palette.surfaceMuted,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: palette.border),
-                          ),
-                          child: Icon(
-                            Icons.person_outline_rounded,
-                            color: palette.heading,
-                          ),
-                        ),
+                        child: BrandAvatar(size: 42, label: name),
                       ),
                     ),
                   ],
@@ -190,7 +182,8 @@ class HomeScreen extends ConsumerWidget {
                       title: goals[i].title,
                       detail: goals[i].content,
                     ),
-                    if (i != goals.length - 1) const SizedBox(height: AppSpacing.sm),
+                    if (i != goals.length - 1)
+                      const SizedBox(height: AppSpacing.sm),
                   ]
                 else
                   _GoalsEmptyState(onTap: () => _openCarely(context)),
@@ -215,7 +208,8 @@ class HomeScreen extends ConsumerWidget {
                   const SizedBox(height: AppSpacing.md),
                   for (var i = 0; i < specialDates.length; i++) ...[
                     _HighlightCard(
-                      icon: (specialDates[i].title ?? '').toLowerCase().contains(
+                      icon:
+                          (specialDates[i].title ?? '').toLowerCase().contains(
                             'birth',
                           )
                           ? Icons.cake_outlined
@@ -273,9 +267,19 @@ class _CheckInCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(AppSpacing.xl),
         decoration: BoxDecoration(
-          color: palette.surface,
           borderRadius: BorderRadius.circular(AppRadius.xl),
-          border: Border.all(color: palette.accent.withValues(alpha: .3)),
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: palette.brandGradient,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: palette.violet.withValues(alpha: .35),
+              blurRadius: 28,
+              offset: const Offset(0, 14),
+            ),
+          ],
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -285,11 +289,11 @@ class _CheckInCard extends StatelessWidget {
               height: 44,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: palette.accent.withValues(alpha: .14),
+                color: Colors.white.withValues(alpha: .18),
               ),
-              child: Icon(
+              child: const Icon(
                 Icons.self_improvement_rounded,
-                color: palette.accent,
+                color: Colors.white,
                 size: 22,
               ),
             ),
@@ -301,7 +305,7 @@ class _CheckInCard extends StatelessWidget {
                   Text(
                     'A quiet check-in',
                     style: context.texts.bodySmall?.copyWith(
-                      color: palette.accent,
+                      color: Colors.white.withValues(alpha: .85),
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -309,13 +313,16 @@ class _CheckInCard extends StatelessWidget {
                   Text(
                     'How are you, really?',
                     style: context.texts.headlineSmall?.copyWith(
+                      color: Colors.white,
                       fontStyle: FontStyle.italic,
                     ),
                   ),
                   const SizedBox(height: AppSpacing.xs),
                   Text(
                     'There is no right way to answer.',
-                    style: context.texts.bodyMedium,
+                    style: context.texts.bodyMedium?.copyWith(
+                      color: Colors.white.withValues(alpha: .8),
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.lg),
                   Row(
@@ -323,13 +330,13 @@ class _CheckInCard extends StatelessWidget {
                       Text(
                         'Talk with Carely',
                         style: context.texts.titleMedium?.copyWith(
-                          color: palette.accent,
+                          color: Colors.white,
                         ),
                       ),
                       const SizedBox(width: AppSpacing.sm),
-                      Icon(
+                      const Icon(
                         Icons.arrow_forward_rounded,
-                        color: palette.accent,
+                        color: Colors.white,
                         size: 18,
                       ),
                     ],
@@ -403,6 +410,10 @@ class _ProgressCard extends StatelessWidget {
         ? 0.0
         : goal.completedSteps / goal.totalSteps;
 
+    // A dot per step reads better than an abstract bar while the count is
+    // small enough to see at a glance; a longer goal falls back to a bar.
+    final showDots = goal.totalSteps <= 10;
+
     return Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
@@ -413,28 +424,48 @@ class _ProgressCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            goal.title,
-            style: context.texts.titleMedium?.copyWith(
-              fontWeight: FontWeight.w700,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ProgressRing(value: fraction, size: 40, strokeWidth: 4),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      goal.title,
+                      style: context.texts.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      '${goal.completedSteps} of ${goal.totalSteps} '
+                      '${goal.totalSteps == 1 ? 'step' : 'steps'}',
+                      style: context.texts.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          if (showDots)
+            HabitDotTrack(
+              total: goal.totalSteps,
+              completed: goal.completedSteps,
+            )
+          else
+            ClipRRect(
+              borderRadius: BorderRadius.circular(AppRadius.pill),
+              child: LinearProgressIndicator(
+                value: fraction,
+                minHeight: 6,
+                backgroundColor: palette.surfaceMuted,
+                valueColor: AlwaysStoppedAnimation(palette.teal),
+              ),
             ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(AppRadius.pill),
-            child: LinearProgressIndicator(
-              value: fraction,
-              minHeight: 6,
-              backgroundColor: palette.surfaceMuted,
-              valueColor: AlwaysStoppedAnimation(palette.accent),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            '${goal.completedSteps} of ${goal.totalSteps} '
-            '${goal.totalSteps == 1 ? 'step' : 'steps'}',
-            style: context.texts.bodySmall,
-          ),
           if (goal.nextStep != null) ...[
             const SizedBox(height: AppSpacing.sm),
             Text(
@@ -460,13 +491,14 @@ class _ProgressEmptyState extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        color: palette.surfaceMuted,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: palette.border),
       ),
       child: Text(
         'No progress tracked yet. As you check in on a goal, I will keep '
         'count here.',
-        style: context.texts.bodyMedium?.copyWith(color: palette.muted),
+        style: context.texts.bodyMedium,
       ),
     );
   }
@@ -490,9 +522,9 @@ class _HighlightCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
-        color: palette.accent.withValues(alpha: .08),
+        color: palette.violet.withValues(alpha: .08),
         borderRadius: BorderRadius.circular(AppRadius.md),
-        border: Border.all(color: palette.accent.withValues(alpha: .4)),
+        border: Border.all(color: palette.violet.withValues(alpha: .4)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -500,10 +532,10 @@ class _HighlightCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(9),
             decoration: BoxDecoration(
-              color: palette.accent.withValues(alpha: .18),
+              color: palette.violet.withValues(alpha: .18),
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, color: palette.accent, size: 19),
+            child: Icon(icon, color: palette.violet, size: 19),
           ),
           const SizedBox(width: AppSpacing.md),
           Expanded(
@@ -514,7 +546,7 @@ class _HighlightCard extends StatelessWidget {
                   title,
                   style: context.texts.titleMedium?.copyWith(
                     fontWeight: FontWeight.w700,
-                    color: palette.accent,
+                    color: palette.violet,
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xs),

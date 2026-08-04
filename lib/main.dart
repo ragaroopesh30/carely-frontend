@@ -10,9 +10,5 @@ Future<void> main() async {
   await Hive.initFlutter();
   await Hive.openBox('carely');
 
-  runApp(
-    const ProviderScope(
-      child: CarelyApp(),
-    ),
-  );
+  runApp(const ProviderScope(child: CarelyApp()));
 }

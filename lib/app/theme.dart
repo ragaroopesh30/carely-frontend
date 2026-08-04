@@ -1,37 +1,47 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Design tokens for Carely — "Calm Dusk": a quiet, evening palette so the
-/// app feels like a settled room rather than a bright dashboard.
+/// Design tokens for Carely — indigo, violet and teal on a paper/ink ground.
+/// Both light ("Ivory") and dark ("Dusk") are first-class; the app follows
+/// the device's theme rather than forcing one.
 ///
 /// Prefer `context.palette` for any colour a widget needs, rather than
 /// reaching for these constants or writing `context.isDark ? a : b` inline.
 class AppColors {
   const AppColors._();
 
-  // Dusk — the dark, flagship surface.
-  static const Color duskBackground = Color(0xFF12151B);
-  static const Color duskSurface = Color(0xFF1A1F27);
-  static const Color duskSurfaceMuted = Color(0xFF222A35);
-  static const Color duskBorder = Color(0xFF2C333F);
-  static const Color duskHeading = Color(0xFFF3F0E9);
-  static const Color duskBody = Color(0xFFD7DADE);
-  static const Color duskMuted = Color(0xFF8B93A2);
+  // Dusk — dark surface.
+  static const Color duskBackground = Color(0xFF100F1B);
+  static const Color duskSurface = Color(0xFF1A1830);
+  static const Color duskSurfaceMuted = Color(0xFF0B0A14);
+  static const Color duskBorder = Color(0xFF2C2A44);
+  static const Color duskHeading = Color(0xFFF1EFFB);
+  static const Color duskBody = Color(0xFFB9B6D1);
+  static const Color duskMuted = Color(0xFF726F8C);
 
-  // Ivory — the light surface, same family, softened for daylight.
-  static const Color ivoryBackground = Color(0xFFFBF8F2);
+  // Ivory — light surface, same family, softened for daylight.
+  static const Color ivoryBackground = Color(0xFFFAF8FC);
   static const Color ivorySurface = Color(0xFFFFFFFF);
-  static const Color ivorySurfaceMuted = Color(0xFFF1ECE1);
-  static const Color ivoryBorder = Color(0xFFE4DED0);
-  static const Color ivoryHeading = Color(0xFF23271F);
-  static const Color ivoryBody = Color(0xFF3B3F38);
-  static const Color ivoryMuted = Color(0xFF767F73);
+  static const Color ivorySurfaceMuted = Color(0xFFF1EEF7);
+  static const Color ivoryBorder = Color(0xFFE4E1EE);
+  static const Color ivoryHeading = Color(0xFF171625);
+  static const Color ivoryBody = Color(0xFF4D4B63);
+  static const Color ivoryMuted = Color(0xFF8B89A0);
 
-  // Accent — a quiet sage, one shade per surface for correct contrast.
-  static const Color sageOnDusk = Color(0xFF9CC1AB);
-  static const Color sageOnIvory = Color(0xFF4C7A63);
+  // Brand hues — one shade per surface for correct contrast.
+  static const Color indigoOnDusk = Color(0xFF8892EE);
+  static const Color violetOnDusk = Color(0xFFBBA6F7);
+  static const Color tealOnDusk = Color(0xFF5BCFC6);
 
-  static const Color danger = Color(0xFFCC6E52);
+  static const Color indigoOnIvory = Color(0xFF4A55C4);
+  static const Color violetOnIvory = Color(0xFF8D6FE0);
+  static const Color tealOnIvory = Color(0xFF268F88);
+
+  static const Color danger = Color(0xFFBD5B52);
+  static const Color success = Color(0xFF2E8F63);
+
+  static const Color warningOnDusk = Color(0xFFE0B564);
+  static const Color warningOnIvory = Color(0xFFB5872E);
 }
 
 /// Resolved colours for the active brightness. Widgets read `context.palette`
@@ -45,7 +55,10 @@ class AppPalette {
     required this.heading,
     required this.body,
     required this.muted,
-    required this.accent,
+    required this.indigo,
+    required this.violet,
+    required this.teal,
+    required this.warning,
     required this.onAccent,
   });
 
@@ -57,11 +70,27 @@ class AppPalette {
   final Color body;
   final Color muted;
 
-  /// The single accent used for CTAs, icons and highlights.
-  final Color accent;
+  /// The three brand hues. `indigo` is the default single accent (links,
+  /// focus rings, most icons); `violet` and `teal` colour specific moments
+  /// — sentiment/relationship warmth and growth/progress, respectively —
+  /// rather than being decoration.
+  final Color indigo;
+  final Color violet;
+  final Color teal;
 
-  /// Text/icon colour to place on top of [accent].
+  /// State colour only — a gentle amber, never used as a brand accent.
+  /// Reserved for things like an "anxious" mood badge, never for CTAs.
+  final Color warning;
+
+  /// Text/icon colour to place on top of a brand fill or gradient.
   final Color onAccent;
+
+  /// Back-compat single accent — the default brand colour.
+  Color get accent => indigo;
+
+  /// The signature indigo → violet → teal gradient used on primary CTAs,
+  /// the hero check-in card, user chat bubbles, and the brand mark.
+  List<Color> get brandGradient => [indigo, violet, teal];
 
   static const dusk = AppPalette(
     background: AppColors.duskBackground,
@@ -71,8 +100,11 @@ class AppPalette {
     heading: AppColors.duskHeading,
     body: AppColors.duskBody,
     muted: AppColors.duskMuted,
-    accent: AppColors.sageOnDusk,
-    onAccent: AppColors.duskBackground,
+    indigo: AppColors.indigoOnDusk,
+    violet: AppColors.violetOnDusk,
+    teal: AppColors.tealOnDusk,
+    warning: AppColors.warningOnDusk,
+    onAccent: Colors.white,
   );
 
   static const ivory = AppPalette(
@@ -83,12 +115,15 @@ class AppPalette {
     heading: AppColors.ivoryHeading,
     body: AppColors.ivoryBody,
     muted: AppColors.ivoryMuted,
-    accent: AppColors.sageOnIvory,
+    indigo: AppColors.indigoOnIvory,
+    violet: AppColors.violetOnIvory,
+    teal: AppColors.tealOnIvory,
+    warning: AppColors.warningOnIvory,
     onAccent: Colors.white,
   );
 }
 
-/// Spacing scale (4pt grid).
+/// Spacing scale (8pt grid).
 class AppSpacing {
   const AppSpacing._();
 
@@ -102,14 +137,15 @@ class AppSpacing {
   static const double xxxxl = 56;
 }
 
-/// Corner radii — restrained, so cards read as refined rather than bubbly.
+/// Corner radii — generous, so cards read as soft and premium rather than
+/// clipped Material defaults.
 class AppRadius {
   const AppRadius._();
 
-  static const double sm = 10;
-  static const double md = 16;
-  static const double lg = 20;
-  static const double xl = 24;
+  static const double sm = 12;
+  static const double md = 18;
+  static const double lg = 24;
+  static const double xl = 30;
   static const double pill = 999;
 }
 
@@ -179,13 +215,15 @@ class AppTheme {
     final textTheme = _textTheme(palette);
     final scheme =
         ColorScheme.fromSeed(
-          seedColor: AppColors.sageOnIvory,
+          seedColor: AppColors.indigoOnIvory,
           brightness: brightness,
         ).copyWith(
           surface: palette.background,
           onSurface: palette.body,
-          primary: palette.accent,
+          primary: palette.indigo,
           onPrimary: palette.onAccent,
+          secondary: palette.violet,
+          tertiary: palette.teal,
           outline: palette.border,
           error: AppColors.danger,
         );
@@ -206,7 +244,7 @@ class AppTheme {
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: palette.accent,
+          backgroundColor: palette.indigo,
           foregroundColor: palette.onAccent,
           disabledBackgroundColor: palette.muted.withValues(alpha: .18),
           disabledForegroundColor: palette.muted,
@@ -237,7 +275,7 @@ class AppTheme {
         hintStyle: textTheme.bodyLarge?.copyWith(color: palette.muted),
         labelStyle: textTheme.bodyMedium,
         floatingLabelStyle: textTheme.bodyMedium?.copyWith(
-          color: palette.accent,
+          color: palette.indigo,
           fontWeight: FontWeight.w600,
         ),
         border: OutlineInputBorder(
@@ -250,7 +288,7 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
-          borderSide: BorderSide(color: palette.accent, width: 1.4),
+          borderSide: BorderSide(color: palette.indigo, width: 1.4),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
@@ -286,7 +324,7 @@ class AppTheme {
           side: BorderSide(color: palette.border),
         ),
       ),
-      progressIndicatorTheme: ProgressIndicatorThemeData(color: palette.accent),
+      progressIndicatorTheme: ProgressIndicatorThemeData(color: palette.indigo),
       bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: palette.background,
         shape: const RoundedRectangleBorder(
@@ -298,7 +336,10 @@ class AppTheme {
     );
   }
 
-  static final ThemeData lightTheme = _build(Brightness.light, AppPalette.ivory);
+  static final ThemeData lightTheme = _build(
+    Brightness.light,
+    AppPalette.ivory,
+  );
   static final ThemeData darkTheme = _build(Brightness.dark, AppPalette.dusk);
 }
 

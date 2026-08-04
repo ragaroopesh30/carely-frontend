@@ -10,7 +10,5 @@ final authRepositoryProvider = Provider<AuthRepository>((ref) {
 
 final loginControllerProvider =
     StateNotifierProvider<LoginController, LoginState>((ref) {
-  return LoginController(
-    ref.read(authRepositoryProvider),
-  );
-});
+      return LoginController(ref.read(authRepositoryProvider));
+    });
